@@ -12,7 +12,9 @@ Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CS
 2. Create a free project at [supabase.com](https://supabase.com).
 3. In Supabase, open **SQL Editor** and run, in order:
    - `supabase/migrations/20261215000000_initial_schema.sql` (all tables and security rules)
+   - `supabase/migrations/20261215010000_lessons_from_past_plans.sql` (additions from past planning sheets)
    - `supabase/seed.sql` (the 4 pilot JSocs and starter ingredients)
+   - `supabase/seed_leeds_recipes.sql` (21 Leeds JSoc recipes, stored per person)
 4. In Supabase, open **Authentication > URL Configuration** and add
    `http://localhost:3000/auth/callback` as a redirect URL.
    For Google sign-in, also enable the Google provider under **Authentication > Providers**.
@@ -57,7 +59,7 @@ and sends signed-out users to `/login`. A database trigger creates a `profile` r
 
 ```
 supabase/migrations/   database schema and security rules (SQL)
-supabase/seed.sql      pilot JSocs and starter ingredients
+supabase/seed*.sql     pilot JSocs, starter ingredients, Leeds recipes
 src/proxy.ts           session refresh and sign-in redirect
 src/lib/supabase/      database clients for server and browser code
 src/app/               pages: / (landing), /login, /auth/callback, /dashboard

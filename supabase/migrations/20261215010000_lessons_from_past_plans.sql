@@ -2,6 +2,8 @@
 -- Each change is a pattern those sheets used that the first schema missed.
 
 -- 1. Quantities like "vibes it" / "to taste": allow a line with no quantity.
+--    Per-person amounts can be tiny (0.0004 kg salt), so keep 4 decimal places.
+alter table recipe_ingredient alter column quantity type numeric(12,4);
 alter table recipe_ingredient alter column quantity drop not null;
 alter table recipe_ingredient drop constraint if exists recipe_ingredient_quantity_check;
 alter table recipe_ingredient add constraint recipe_ingredient_quantity_check
