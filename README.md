@@ -1,36 +1,71 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# JSoc Cooking
 
-## Getting Started
+A web app for JSoc committee cooks to plan Friday night dinners and Shabbat lunches:
+menus from their own and shared recipes, shopping lists sized to attendance and budget,
+and an optional cooking schedule. Pilot: Leeds, Cambridge, Birmingham and Warwick JSocs.
 
-First, run the development server:
+Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CSS.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Run it locally
+
+1. Install Node.js 20 or later.
+2. Create a free project at [supabase.com](https://supabase.com).
+3. In Supabase, open **SQL Editor** and run, in order:
+   - `supabase/migrations/20261215000000_initial_schema.sql` (all tables and security rules)
+   - `supabase/seed.sql` (the 4 pilot JSocs and starter ingredients)
+4. In Supabase, open **Authentication > URL Configuration** and add
+   `http://localhost:3000/auth/callback` as a redirect URL.
+   For Google sign-in, also enable the Google provider under **Authentication > Providers**.
+5. Copy `.env.example` to `.env.local` and paste your project URL and anon key
+   from **Project Settings > API**.
+6. `npm install`, then `npm run dev`, and open http://localhost:3000.
+7. After signing in once, give yourself access in the SQL Editor:
+   ```sql
+   update profile set is_ujs_admin = true where display_name = 'your@email';
+   insert into membership (user_id, jsoc_id, role)
+   select p.id, j.id, 'admin' from profile p, jsoc j
+   where p.display_name = 'your@email' and j.name = 'Leeds JSoc';
+   ```
+
+## How the backend works
+
+**Where data lives.** Everything is in one PostgreSQL database run by Supabase. Each table is
+like a spreadsheet tab with fixed columns; rows link by IDs. The full list is in the migration
+file, which is commented section by section and matches the "Data model" in the framework doc.
+
+**Who can see what.** Security is enforced inside the database with *row-level security* (RLS).
+Every table has rules ("policies") such as:
+
+- a member sees their own JSoc's recipes, plus any recipe with `is_shared = true`;
+- only cooks and admins of a JSoc can create or edit its recipes, events and lists;
+- viewers can tick off shopping items and schedule tasks, but not change them.
+
+Because the rules live in the database, a bug in a page cannot leak another JSoc's data.
+The helper functions `is_member`, `can_edit`, `is_jsoc_admin` and `is_ujs_admin` keep the rules short.
+
+**How a page gets data.** Pages under `src/app` run on the server. They call
+`createClient()` from `src/lib/supabase/server.ts`, which forwards the user's login cookie to
+Supabase, so every query runs *as that user* and RLS filters the results.
+See `src/app/dashboard/page.tsx` for the simplest example.
+
+**How sign-in works.** `src/app/login` offers Google or an emailed one-time link.
+Supabase sends the user back to `src/app/auth/callback/route.ts`, which turns the one-time code
+into a session cookie. `src/proxy.ts` runs before every request, keeps that session fresh,
+and sends signed-out users to `/login`. A database trigger creates a `profile` row on first sign-in.
+
+## Project layout
+
+```
+supabase/migrations/   database schema and security rules (SQL)
+supabase/seed.sql      pilot JSocs and starter ingredients
+src/proxy.ts           session refresh and sign-in redirect
+src/lib/supabase/      database clients for server and browser code
+src/app/               pages: / (landing), /login, /auth/callback, /dashboard
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Roadmap
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+Week 1 (this commit): schema, security rules, sign-in, dashboard.
+Next: recipe book (week 2), ingredients and price book (week 3), events and menus (week 4),
+shopping lists (week 5), cooking schedule and shared library (week 6), testing (week 7),
+pilot launch (week 8).
