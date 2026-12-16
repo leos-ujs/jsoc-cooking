@@ -13,8 +13,11 @@ Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CS
 3. In Supabase, open **SQL Editor** and run, in order:
    - `supabase/migrations/20261215000000_initial_schema.sql` (all tables and security rules)
    - `supabase/migrations/20261215010000_lessons_from_past_plans.sql` (additions from past planning sheets)
+   - `supabase/migrations/20261216100000_grant_signed_in_access.sql` (lets signed-in users reach the tables; RLS still filters rows)
+   - `supabase/migrations/20261216120000_recipe_course.sql` (starter/main/side/dessert on every recipe)
    - `supabase/seed.sql` (the 4 pilot JSocs and starter ingredients)
    - `supabase/seed_leeds_recipes.sql` (21 Leeds JSoc recipes, stored per person)
+   - `supabase/seed_leeds_jsoc_recipes.sql` (19 more Leeds recipes from past FND and Shabbat lunch sheets)
 4. In Supabase, open **Authentication > URL Configuration** and add
    `http://localhost:3000/auth/callback` as a redirect URL.
    For Google sign-in, also enable the Google provider under **Authentication > Providers**.
@@ -50,7 +53,9 @@ The helper functions `is_member`, `can_edit`, `is_jsoc_admin` and `is_ujs_admin`
 Supabase, so every query runs *as that user* and RLS filters the results.
 See `src/app/dashboard/page.tsx` for the simplest example.
 
-**How sign-in works.** `src/app/login` offers Google or an emailed one-time link.
+**How sign-in works.** `src/app/login` offers Google, email + password, or an emailed one-time link.
+Anyone can set or change a password at `/account/password` (linked from the dashboard), and
+`/login/forgot` emails a reset link that signs you in and opens that page.
 Supabase sends the user back to `src/app/auth/callback/route.ts`, which turns the one-time code
 into a session cookie. `src/proxy.ts` runs before every request, keeps that session fresh,
 and sends signed-out users to `/login`. A database trigger creates a `profile` row on first sign-in.
@@ -63,11 +68,30 @@ supabase/seed*.sql     pilot JSocs, starter ingredients, Leeds recipes
 src/proxy.ts           session refresh and sign-in redirect
 src/lib/supabase/      database clients for server and browser code
 src/app/               pages: / (landing), /login, /auth/callback, /dashboard
+src/app/recipes/       recipe book: list + search, recipe page with headcount scaler,
+                       add/edit form, and server actions that save, copy and delete
+src/lib/recipes.ts     tag labels and the maths that scales a recipe to a headcount
+src/lib/data.ts        shared database reads (your JSocs and roles, ingredient list)
+src/components/        top bar and the coloured meat/milk/parev and diet tags
 ```
+
+## The recipe book
+
+- Every recipe has a **course** (starter/soup, main, side or dessert); the list is grouped by it,
+  it can be filtered on, and the add/edit form requires it, ready for building menus.
+- **/recipes** lists every recipe you may see: your JSocs' own, plus any another JSoc has
+  marked "Share with other JSocs". Search matches dish names and ingredients; filters cover
+  JSoc, meat/milk/parev, vegetarian/vegan and "free from" allergens.
+- **/recipes/[id]** shows one recipe, credited to the JSoc that made it. Type a headcount and
+  every amount rescales (amounts are stored per person, so 0.12 kg potatoes × 120 = 14.4 kg).
+  Ingredients that need a hechsher get a link to KLBD's isitkosher.uk.
+- Cooks and admins see **New recipe** and **Edit**. The form warns when the meat/milk/parev
+  label or allergens don't match the ingredients. Another JSoc's shared recipe can be
+  **copied** to your JSoc; the copy says which JSoc it's based on.
 
 ## Roadmap
 
-Week 1 (this commit): schema, security rules, sign-in, dashboard.
+Week 1: schema, security rules, sign-in, dashboard. Week 2: recipe book.
 Next: recipe book (week 2), ingredients and price book (week 3), events and menus (week 4),
 shopping lists (week 5), cooking schedule and shared library (week 6), testing (week 7),
 pilot launch (week 8).
