@@ -13,6 +13,7 @@ Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CS
 3. In Supabase, open **SQL Editor** and run, in order:
    - `supabase/migrations/20261215000000_initial_schema.sql` (all tables and security rules)
    - `supabase/migrations/20261215010000_lessons_from_past_plans.sql` (additions from past planning sheets)
+   - `supabase/migrations/20261216100000_grant_signed_in_access.sql` (lets signed-in users reach the tables; RLS still filters rows)
    - `supabase/seed.sql` (the 4 pilot JSocs and starter ingredients)
    - `supabase/seed_leeds_recipes.sql` (21 Leeds JSoc recipes, stored per person)
 4. In Supabase, open **Authentication > URL Configuration** and add
