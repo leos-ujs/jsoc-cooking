@@ -1,5 +1,6 @@
+import Link from "next/link";
 import { Suspense } from "react";
-import { signInWithEmail, signInWithGoogle } from "./actions";
+import { signInWithEmail, signInWithGoogle, signInWithPassword } from "./actions";
 
 type Params = Promise<{ sent?: string; error?: string }>;
 
@@ -31,6 +32,40 @@ async function Login({ searchParams }: { searchParams: Params }) {
         </button>
       </form>
 
+      <form action={signInWithPassword} className="flex flex-col gap-2">
+        <p className="text-sm font-medium">Sign in with a password</p>
+        <label htmlFor="pw-email" className="sr-only">
+          Email
+        </label>
+        <input
+          id="pw-email"
+          name="email"
+          type="email"
+          required
+          autoComplete="email"
+          placeholder="you@university.ac.uk"
+          className="rounded-md border px-3 py-2"
+        />
+        <label htmlFor="password" className="sr-only">
+          Password
+        </label>
+        <input
+          id="password"
+          name="password"
+          type="password"
+          required
+          autoComplete="current-password"
+          placeholder="Password"
+          className="rounded-md border px-3 py-2"
+        />
+        <button className="rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800">
+          Sign in
+        </button>
+        <Link href="/login/forgot" className="text-sm text-gray-600 hover:underline">
+          Forgot password, or never set one?
+        </Link>
+      </form>
+
       <form action={signInWithEmail} className="flex flex-col gap-2">
         <label htmlFor="email" className="text-sm font-medium">
           Or get a link by email
@@ -40,10 +75,11 @@ async function Login({ searchParams }: { searchParams: Params }) {
           name="email"
           type="email"
           required
+          autoComplete="email"
           placeholder="you@university.ac.uk"
           className="rounded-md border px-3 py-2"
         />
-        <button className="rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800">
+        <button className="rounded-md border px-4 py-2 font-medium hover:bg-gray-50">
           Email me a link
         </button>
       </form>
