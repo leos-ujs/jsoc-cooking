@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
-import { ALLERGENS, KASHRUT_LABEL, UNITS, allergenLabel, type Kashrut } from "@/lib/recipes";
+import { ALLERGENS, COURSES, KASHRUT_LABEL, UNITS, allergenLabel, type Kashrut } from "@/lib/recipes";
 import type { IngredientOption, MyJsoc } from "@/lib/data";
 import { deleteRecipe, saveRecipe, type RecipeInput } from "./actions";
 
@@ -117,6 +117,30 @@ export function RecipeForm({
               </select>
             </Field>
           )}
+          <Field label="Course" group className="sm:col-span-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+              {COURSES.map((c) => (
+                <label
+                  key={c.value}
+                  className={`cursor-pointer rounded-md border px-3 py-2 text-center text-sm ${
+                    r.course === c.value
+                      ? "border-blue-700 bg-blue-50 font-medium text-blue-800"
+                      : "border-gray-300 bg-white"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="course-choice"
+                    required
+                    className="sr-only"
+                    checked={r.course === c.value}
+                    onChange={() => set({ course: c.value })}
+                  />
+                  {c.label}
+                </label>
+              ))}
+            </div>
+          </Field>
           <Field label="Kashrut" group>
             <div className="flex gap-2">
               {(["meat", "milk", "parev"] as Kashrut[]).map((k) => (

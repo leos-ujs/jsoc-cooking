@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { canEdit, getIngredients, getUserAndJsocs } from "@/lib/data";
-import type { Kashrut } from "@/lib/recipes";
+import type { Course, Kashrut } from "@/lib/recipes";
 import { RecipeForm } from "../../RecipeForm";
 
 // Edit a recipe. Only cooks and admins of the recipe's own JSoc get here.
@@ -26,7 +26,7 @@ async function EditRecipe({ params }: { params: PageProps<"/recipes/[id]/edit">[
     supabase
       .from("recipe")
       .select(
-        `id, owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan, is_shared,
+        `id, owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan, is_shared,
          prep_minutes, cook_minutes, rest_minutes,
          recipe_ingredient ( quantity, unit, note, position, to_taste, ingredient:ingredient_id ( name ) ),
          recipe_step ( position, instruction )`,
@@ -87,6 +87,7 @@ async function EditRecipe({ params }: { params: PageProps<"/recipes/[id]/edit">[
           id: r.id,
           jsocId: r.owner_jsoc_id,
           title: r.title,
+          course: r.course as Course,
           servings: r.servings,
           kashrut: r.kashrut as Kashrut,
           isVegetarian: r.is_vegetarian,

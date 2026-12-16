@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { AllergenList, DietTags, KashrutTag, SharedTag } from "@/components/Tags";
-import { ALLERGENS, formatMinutes, type Kashrut } from "@/lib/recipes";
+import { ALLERGENS, COURSES, formatMinutes, type Course, type Kashrut } from "@/lib/recipes";
 import type { MyJsoc } from "@/lib/data";
 
 export type RecipeCard = {
   id: string;
   title: string;
+  course: Course;
   ownerJsocId: string;
   ownerJsocName: string;
   kashrut: Kashrut;
@@ -23,12 +24,13 @@ export type RecipeCard = {
 type Filters = {
   q: string;
   source: string; // "all", "ours", "shared", or a JSoc id
+  course: Course[];
   kashrut: Kashrut[];
   diet: "" | "vegetarian" | "vegan";
   freeFrom: string[];
 };
 
-const EMPTY: Filters = { q: "", source: "all", kashrut: [], diet: "", freeFrom: [] };
+const EMPTY: Filters = { q: "", source: "all", course: [], kashrut: [], diet: "", freeFrom: [] };
 const STORAGE_KEY = "recipe-filters";
 
 // Search box, filters and the grid of recipe cards. All filtering happens here
@@ -65,6 +67,7 @@ export function RecipeBrowser({ recipes, myJsocs }: { recipes: RecipeCard[]; myJ
       if (filters.source === "shared" && myJsocIds.has(r.ownerJsocId)) return false;
       if (!["all", "ours", "shared"].includes(filters.source) && r.ownerJsocId !== filters.source)
         return false;
+      if (filters.course.length && !filters.course.includes(r.course)) return false;
       if (filters.kashrut.length && !filters.kashrut.includes(r.kashrut)) return false;
       if (filters.diet === "vegan" && !r.isVegan) return false;
       if (filters.diet === "vegetarian" && !(r.isVegetarian || r.isVegan)) return false;
@@ -77,8 +80,15 @@ export function RecipeBrowser({ recipes, myJsocs }: { recipes: RecipeCard[]; myJ
     });
   }, [recipes, filters, myJsocIds]);
 
+  // Show results grouped by course: starters, mains, sides, desserts.
+  const groups = COURSES.map((c) => ({
+    ...c,
+    recipes: results.filter((r) => r.course === c.value),
+  })).filter((g) => g.recipes.length > 0);
+
   const activeCount =
     (filters.source !== "all" ? 1 : 0) +
+    filters.course.length +
     filters.kashrut.length +
     (filters.diet ? 1 : 0) +
     filters.freeFrom.length;
@@ -152,6 +162,20 @@ export function RecipeBrowser({ recipes, myJsocs }: { recipes: RecipeCard[]; myJ
             </select>
           </FilterGroup>
 
+          <FilterGroup title="Course">
+            <div className="flex flex-wrap gap-2">
+              {COURSES.map((c) => (
+                <Chip
+                  key={c.value}
+                  active={filters.course.includes(c.value)}
+                  onClick={() => set({ course: toggle(filters.course, c.value) })}
+                >
+                  {c.label}
+                </Chip>
+              ))}
+            </div>
+          </FilterGroup>
+
           <FilterGroup title="Kashrut">
             <div className="flex flex-wrap gap-2">
               {(["meat", "milk", "parev"] as Kashrut[]).map((k) => (
@@ -217,32 +241,41 @@ export function RecipeBrowser({ recipes, myJsocs }: { recipes: RecipeCard[]; myJ
                 : "No recipes match. Try a different search or clear the filters."}
             </div>
           ) : (
-            <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-              {results.map((r) => (
-                <li key={r.id}>
-                  <Link
-                    href={`/recipes/${r.id}`}
-                    className="flex h-full flex-col rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition hover:border-blue-400 hover:shadow"
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <h2 className="font-medium text-gray-900">{r.title}</h2>
-                      <KashrutTag kashrut={r.kashrut} />
-                    </div>
-                    <p className="mt-0.5 text-xs text-gray-500">
-                      {r.ownerJsocName}
-                      {r.minutes > 0 && ` · ${formatMinutes(r.minutes)}`}
-                    </p>
-                    <div className="mt-3 flex flex-wrap gap-1.5">
-                      <DietTags vegetarian={r.isVegetarian} vegan={r.isVegan} />
-                      {r.isShared && <SharedTag />}
-                    </div>
-                    <p className="mt-auto pt-3 text-xs">
-                      <AllergenList allergens={r.allergens} />
-                    </p>
-                  </Link>
-                </li>
+            <div className="space-y-8">
+              {groups.map((g) => (
+                <div key={g.value}>
+                  <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">
+                    {g.label} <span className="font-normal">({g.recipes.length})</span>
+                  </h2>
+                  <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+                    {g.recipes.map((r) => (
+                      <li key={r.id}>
+                        <Link
+                          href={`/recipes/${r.id}`}
+                          className="flex h-full flex-col rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition hover:border-blue-400 hover:shadow"
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <h3 className="font-medium text-gray-900">{r.title}</h3>
+                            <KashrutTag kashrut={r.kashrut} />
+                          </div>
+                          <p className="mt-0.5 text-xs text-gray-500">
+                            {r.ownerJsocName}
+                            {r.minutes > 0 && ` · ${formatMinutes(r.minutes)}`}
+                          </p>
+                          <div className="mt-3 flex flex-wrap gap-1.5">
+                            <DietTags vegetarian={r.isVegetarian} vegan={r.isVegan} />
+                            {r.isShared && <SharedTag />}
+                          </div>
+                          <p className="mt-auto pt-3 text-xs">
+                            <AllergenList allergens={r.allergens} />
+                          </p>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
               ))}
-            </ul>
+            </div>
           )}
         </section>
       </div>

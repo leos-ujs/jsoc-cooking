@@ -1,4 +1,4 @@
-import { KASHRUT_LABEL, allergenLabel, type Kashrut } from "@/lib/recipes";
+import { KASHRUT_LABEL, allergenLabel, courseLabel, type Course, type Kashrut } from "@/lib/recipes";
 
 // Small coloured labels for a recipe's kashrut and diet.
 // Colours follow the usual kitchen convention: meat red, milk blue, parev green.
@@ -19,6 +19,10 @@ export function DietTags({ vegetarian, vegan }: { vegetarian: boolean; vegan: bo
   if (vegetarian)
     return <span className={`${base} bg-lime-50 text-lime-800 ring-lime-200`}>Vegetarian</span>;
   return null;
+}
+
+export function CourseTag({ course }: { course: Course }) {
+  return <span className={`${base} bg-gray-100 text-gray-700 ring-gray-200`}>{courseLabel(course)}</span>;
 }
 
 export function SharedTag() {

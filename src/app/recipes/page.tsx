@@ -22,7 +22,7 @@ async function Recipes() {
   const { data, error } = await supabase
     .from("recipe")
     .select(
-      `id, title, owner_jsoc_id, kashrut, allergens, is_vegetarian, is_vegan, is_shared,
+      `id, title, course, owner_jsoc_id, kashrut, allergens, is_vegetarian, is_vegan, is_shared,
        prep_minutes, cook_minutes,
        jsoc:owner_jsoc_id ( name ),
        recipe_ingredient ( ingredient:ingredient_id ( name ) )`,
@@ -44,6 +44,7 @@ async function Recipes() {
     title: r.title,
     ownerJsocId: r.owner_jsoc_id,
     ownerJsocName: (r.jsoc as unknown as { name: string } | null)?.name ?? "Unknown JSoc",
+    course: r.course,
     kashrut: r.kashrut,
     allergens: r.allergens ?? [],
     isVegetarian: r.is_vegetarian,

@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { canEdit, getUserAndJsocs } from "@/lib/data";
-import { AllergenList, DietTags, KashrutTag, SharedTag } from "@/components/Tags";
+import { AllergenList, CourseTag, DietTags, KashrutTag, SharedTag } from "@/components/Tags";
 import { DEFAULT_HEADCOUNT, formatMinutes, type Kashrut } from "@/lib/recipes";
 import { Scaler, type Line } from "./Scaler";
 import { copyRecipe } from "../actions";
@@ -27,7 +27,7 @@ async function Recipe({ params }: { params: PageProps<"/recipes/[id]">["params"]
     supabase
       .from("recipe")
       .select(
-        `id, title, servings, method, prep_minutes, cook_minutes, rest_minutes, kashrut, allergens,
+        `id, title, course, servings, method, prep_minutes, cook_minutes, rest_minutes, kashrut, allergens,
          is_vegetarian, is_vegan, is_shared, owner_jsoc_id, updated_at,
          jsoc:owner_jsoc_id ( name, typical_attendance ),
          copied_from:copied_from_id ( id, title, jsoc:owner_jsoc_id ( name ) ),
@@ -148,6 +148,7 @@ async function Recipe({ params }: { params: PageProps<"/recipes/[id]">["params"]
       </div>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
+        <CourseTag course={r.course} />
         <KashrutTag kashrut={r.kashrut} />
         <DietTags vegetarian={r.is_vegetarian} vegan={r.is_vegan} />
         {r.is_shared && <SharedTag />}

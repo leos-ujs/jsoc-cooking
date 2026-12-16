@@ -3,6 +3,20 @@
 
 export type Kashrut = "meat" | "milk" | "parev";
 
+// Which part of the meal a recipe is. Menus are built course by course.
+export type Course = "starter" | "main" | "side" | "dessert";
+
+export const COURSES: { value: Course; label: string }[] = [
+  { value: "starter", label: "Starter / soup" },
+  { value: "main", label: "Main" },
+  { value: "side", label: "Side" },
+  { value: "dessert", label: "Dessert" },
+];
+
+export function courseLabel(c: Course) {
+  return COURSES.find((x) => x.value === c)?.label ?? c;
+}
+
 export const KASHRUT_LABEL: Record<Kashrut, string> = {
   meat: "Meat",
   milk: "Milk",

@@ -57,8 +57,8 @@ insert into ingredient (name, default_unit, kashrut, allergens, is_vegetarian, i
   ('yeast', 'kg', 'parev', '{}', true, true, true)
 on conflict (name) do nothing;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Jacket Potatoes', 1, 'milk', '{eggs,fish,milk}', false, false from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Jacket Potatoes', 'main', 1, 'milk', '{eggs,fish,milk}', false, false from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('potatoes', 0.375, 'kg', 0),
@@ -68,15 +68,15 @@ select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('cheese', 0.05, 'kg', 4)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Fish fingers', 1, 'parev', '{fish,gluten}', false, false from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Fish fingers', 'main', 1, 'parev', '{fish,gluten}', false, false from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('fish fingers', 4.5, 'each', 0)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Full English Breakfast', 1, 'parev', '{eggs,gluten,soya}', true, false from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Full English Breakfast', 'main', 1, 'parev', '{eggs,gluten,soya}', true, false from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('eggs', 1.0, 'each', 0),
@@ -89,8 +89,8 @@ select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('potatoes', 0.1, 'kg', 7)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Mac and cheese', 1, 'milk', '{gluten,milk}', true, false from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Mac and cheese', 'main', 1, 'milk', '{gluten,milk}', true, false from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('pasta', 0.15, 'kg', 0),
@@ -100,8 +100,8 @@ select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('cheese', 0.05, 'kg', 4)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Pizza', 1, 'milk', '{fish,gluten,milk}', false, false from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Pizza', 'main', 1, 'milk', '{fish,gluten,milk}', false, false from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('flour', 0.1, 'kg', 0),
@@ -120,15 +120,15 @@ select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('sugar', 0.0004, 'kg', 13)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Chicken Drumsticks', 1, 'meat', '{}', false, false from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Chicken Drumsticks', 'main', 1, 'meat', '{}', false, false from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('chicken legs', 0.2, 'kg', 0)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Bolognese', 1, 'meat', '{celery,gluten}', false, false from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Bolognese', 'main', 1, 'meat', '{celery,gluten}', false, false from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('beef mince', 0.08, 'kg', 0),
@@ -140,16 +140,16 @@ select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('spaghetti', 0.15, 'kg', 6)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Burgers + Sausages', 1, 'meat', '{}', false, false from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Burgers + Sausages', 'main', 1, 'meat', '{}', false, false from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('burgers', 1.25, 'each', 0),
   ('sausages', 2.0, 'each', 1)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Chicken wraps', 1, 'meat', '{gluten,soya}', false, false from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Chicken wraps', 'main', 1, 'meat', '{gluten,soya}', false, false from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('chicken breasts', 0.18, 'kg', 0),
@@ -162,8 +162,8 @@ select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('brown sugar', 0.002, 'kg', 7)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Pasta night', 1, 'milk', '{gluten,milk}', true, false from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Pasta night', 'main', 1, 'milk', '{gluten,milk}', true, false from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('onions', 0.02, 'kg', 0),
@@ -179,8 +179,8 @@ select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('pasta', 0.12, 'kg', 10)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Beef stew', 1, 'meat', '{}', false, false from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Beef stew', 'main', 1, 'meat', '{}', false, false from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('shin of beef', 0.125, 'kg', 0),
@@ -192,50 +192,50 @@ select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('olive oil', 0.007, 'kg', 6)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Cous cous', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Cous cous', 'side', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('cous cous', 0.1, 'kg', 0)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Potato wedges', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Potato wedges', 'side', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('potatoes', 0.12, 'kg', 0)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Roast Potatoes', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Roast Potatoes', 'side', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('potatoes', 0.12, 'kg', 0)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Rice', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Rice', 'side', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('rice', 0.1, 'kg', 0)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Chips', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Chips', 'side', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('chips', 0.15, 'kg', 0)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Fried onions', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Fried onions', 'side', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('onions', 0.04, 'kg', 0)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Green beans', 1, 'parev', '{gluten,sesame,soya}', true, true from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Green beans', 'side', 1, 'parev', '{gluten,sesame,soya}', true, true from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('green beans', 0.08, 'kg', 0),
@@ -244,15 +244,15 @@ select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('soy sauce', 0.003, 'kg', 3)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Sweet potato', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Sweet potato', 'side', 1, 'parev', '{}', true, true from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('sweet potato', 0.1, 'kg', 0)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Carrots and parsnips', 1, 'parev', '{}', true, false from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Carrots and parsnips', 'side', 1, 'parev', '{}', true, false from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('carrots', 0.05, 'kg', 0),
@@ -260,8 +260,8 @@ select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('honey', 0.006, 'kg', 2)
 ) as v(name, qty, unit, pos) join ingredient i on i.name = v.name;
 
-with r as (insert into recipe (owner_jsoc_id, title, servings, kashrut, allergens, is_vegetarian, is_vegan)
-  select id, 'Salad', 1, 'parev', '{mustard}', true, false from jsoc where name = 'Leeds JSoc' returning id)
+with r as (insert into recipe (owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan)
+  select id, 'Salad', 'side', 1, 'parev', '{mustard}', true, false from jsoc where name = 'Leeds JSoc' returning id)
 insert into recipe_ingredient (recipe_id, ingredient_id, quantity, unit, position)
 select r.id, i.id, v.qty, v.unit, v.pos from r, (values
   ('lettuce', 0.03, 'kg', 0),

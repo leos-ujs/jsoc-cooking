@@ -38,6 +38,7 @@ async function NewRecipe() {
           initial={{
             jsocId: editable[0].id,
             title: "",
+            course: "",
             servings: 1,
             kashrut: "parev",
             isVegetarian: false,

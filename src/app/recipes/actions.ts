@@ -6,12 +6,13 @@
 // can change it).
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import type { Kashrut } from "@/lib/recipes";
+import { COURSES, type Course, type Kashrut } from "@/lib/recipes";
 
 export type RecipeInput = {
   id?: string;
   jsocId: string;
   title: string;
+  course: Course | "";
   servings: number;
   kashrut: Kashrut;
   isVegetarian: boolean;
@@ -44,6 +45,8 @@ export async function saveRecipe(_prev: SaveState, formData: FormData): Promise<
 
   const title = input.title.trim();
   if (!title) return { error: "Give the recipe a name." };
+  if (!COURSES.some((c) => c.value === input.course))
+    return { error: "Choose a course: starter/soup, main, side or dessert." };
   if (!(input.servings > 0)) return { error: "Say how many people the amounts are for." };
   const lines = input.lines.filter((l) => l.name.trim());
   for (const l of lines) {
@@ -94,6 +97,7 @@ export async function saveRecipe(_prev: SaveState, formData: FormData): Promise<
   // 2. Save the recipe itself.
   const fields = {
     title,
+    course: input.course,
     servings: Math.round(input.servings),
     kashrut: input.kashrut,
     is_vegetarian: input.isVegetarian || input.isVegan,
@@ -169,7 +173,7 @@ export async function copyRecipe(formData: FormData) {
   const { data: r } = await supabase
     .from("recipe")
     .select(
-      `title, servings, method, prep_minutes, cook_minutes, rest_minutes, kashrut, allergens,
+      `title, course, servings, method, prep_minutes, cook_minutes, rest_minutes, kashrut, allergens,
        is_vegetarian, is_vegan,
        recipe_ingredient ( ingredient_id, quantity, unit, note, position, to_taste ),
        recipe_step ( position, instruction, day_offset, minutes, helpers_needed )`,

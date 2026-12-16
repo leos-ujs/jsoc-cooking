@@ -14,8 +14,10 @@ Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CS
    - `supabase/migrations/20261215000000_initial_schema.sql` (all tables and security rules)
    - `supabase/migrations/20261215010000_lessons_from_past_plans.sql` (additions from past planning sheets)
    - `supabase/migrations/20261216100000_grant_signed_in_access.sql` (lets signed-in users reach the tables; RLS still filters rows)
+   - `supabase/migrations/20261216120000_recipe_course.sql` (starter/main/side/dessert on every recipe)
    - `supabase/seed.sql` (the 4 pilot JSocs and starter ingredients)
    - `supabase/seed_leeds_recipes.sql` (21 Leeds JSoc recipes, stored per person)
+   - `supabase/seed_leeds_jsoc_recipes.sql` (19 more Leeds recipes from past FND and Shabbat lunch sheets)
 4. In Supabase, open **Authentication > URL Configuration** and add
    `http://localhost:3000/auth/callback` as a redirect URL.
    For Google sign-in, also enable the Google provider under **Authentication > Providers**.
@@ -75,6 +77,8 @@ src/components/        top bar and the coloured meat/milk/parev and diet tags
 
 ## The recipe book
 
+- Every recipe has a **course** (starter/soup, main, side or dessert); the list is grouped by it,
+  it can be filtered on, and the add/edit form requires it, ready for building menus.
 - **/recipes** lists every recipe you may see: your JSocs' own, plus any another JSoc has
   marked "Share with other JSocs". Search matches dish names and ingredients; filters cover
   JSoc, meat/milk/parev, vegetarian/vegan and "free from" allergens.
