@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useActionState, useState } from "react";
 import { EVENT_TYPES } from "@/lib/events";
-import { KASHRUT_LABEL, type Kashrut } from "@/lib/recipes";
+import { ALLERGENS, KASHRUT_LABEL, type Kashrut } from "@/lib/recipes";
 import { formatGbp } from "@/lib/costing";
+import { totalWithNeeds, type DietCounts } from "@/lib/diets";
 import { deleteEvent, saveEvent, type EventInput } from "./actions";
 
 const input =
@@ -167,7 +168,7 @@ export function EventForm({
         </p>
       </Card>
 
-      <Card title="Kashrut and allergies">
+      <Card title="Kashrut">
         <Field label="This meal is">
           <Segmented
             value={e.kashrut}
@@ -179,10 +180,16 @@ export function EventForm({
           />
           <p className="mt-1 text-xs text-gray-500">{KASHRUT_HELP[e.kashrut]}</p>
         </Field>
-        <Field
-          label="Allergy and diet notes"
-          hint="Optional. Counts only, never names, e.g. “3 vegetarian, 2 tree nut, 1 kiwi”."
-        >
+      </Card>
+
+      <DietCard
+        counts={e.dietCounts}
+        attendance={e.expectedAttendance}
+        onChange={(dietCounts) => set({ dietCounts })}
+      />
+
+      <Card title="Notes">
+        <Field label="Anything else to remember" hint="Optional. Never write names here.">
           <textarea
             rows={2}
             className={input}
@@ -212,6 +219,164 @@ export function EventForm({
         {initial.id && <DeleteButton id={initial.id} />}
       </div>
     </form>
+  );
+}
+
+// How many people need a vegetarian, vegan, gluten-free or allergy-free option.
+// The menu planner then sizes alternatives to these numbers.
+function DietCard({
+  counts,
+  attendance,
+  onChange,
+}: {
+  counts: DietCounts;
+  attendance: number;
+  onChange: (c: DietCounts) => void;
+}) {
+  const allergens = counts.allergens ?? {};
+  const other = counts.other ?? [];
+  const unused = ALLERGENS.filter((a) => !(a.code in allergens) && a.code !== "gluten");
+  const total = totalWithNeeds(counts);
+
+  const num = (v: string) => parseInt(v.replace(/\D/g, "").slice(0, 4), 10) || 0;
+  const small = "w-20 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-right text-sm shadow-sm focus:border-blue-600 focus:outline-none";
+
+  return (
+    <Card title="Dietary needs">
+      <p className="-mt-2 text-sm text-gray-600">
+        How many people need each option. Count each person once, in their strictest group (a vegan
+        goes under vegan only). Leave at 0 if none.
+      </p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {(
+          [
+            ["vegetarian", "Vegetarian"],
+            ["vegan", "Vegan"],
+            ["gluten_free", "Gluten free"],
+          ] as const
+        ).map(([key, label]) => (
+          <label key={key} className="flex items-center justify-between gap-2 rounded-md bg-gray-50 px-3 py-2">
+            <span className="text-sm font-medium">{label}</span>
+            <input
+              inputMode="numeric"
+              className={small}
+              value={counts[key] || ""}
+              placeholder="0"
+              onChange={(ev) => onChange({ ...counts, [key]: num(ev.target.value) })}
+            />
+          </label>
+        ))}
+      </div>
+
+      <div>
+        <div className="mb-1 text-sm font-medium text-gray-800">Allergies</div>
+        {Object.keys(allergens).length > 0 && (
+          <div className="mb-2 grid gap-2 sm:grid-cols-2">
+            {Object.entries(allergens).map(([code, n]) => (
+              <div key={code} className="flex items-center justify-between gap-2 rounded-md bg-gray-50 px-3 py-2">
+                <span className="text-sm">
+                  No {ALLERGENS.find((a) => a.code === code)?.label.toLowerCase() ?? code}
+                </span>
+                <span className="flex items-center gap-2">
+                  <input
+                    inputMode="numeric"
+                    aria-label="People"
+                    className={small}
+                    value={n || ""}
+                    placeholder="0"
+                    onChange={(ev) =>
+                      onChange({ ...counts, allergens: { ...allergens, [code]: num(ev.target.value) } })
+                    }
+                  />
+                  <button
+                    type="button"
+                    aria-label="Remove"
+                    className="text-gray-400 hover:text-red-700"
+                    onClick={() => {
+                      const rest = { ...allergens };
+                      delete rest[code];
+                      onChange({ ...counts, allergens: rest });
+                    }}
+                  >
+                    ✕
+                  </button>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
+        <select
+          value=""
+          onChange={(ev) =>
+            ev.target.value && onChange({ ...counts, allergens: { ...allergens, [ev.target.value]: 1 } })
+          }
+          className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm"
+        >
+          <option value="">+ Add an allergy (nuts, sesame, eggs…)</option>
+          {unused.map((a) => (
+            <option key={a.code} value={a.code}>
+              {a.label}
+            </option>
+          ))}
+        </select>
+      </div>
+
+      <div>
+        <div className="mb-1 text-sm font-medium text-gray-800">Other needs</div>
+        <p className="mb-2 text-xs text-gray-500">
+          Anything recipes don&apos;t track, like kiwi or pineapple. These show as reminders on the menu.
+        </p>
+        {other.map((o, i) => (
+          <div key={i} className="mb-2 flex items-center gap-2">
+            <input
+              className={`${input} max-w-60`}
+              placeholder="e.g. kiwi"
+              value={o.label}
+              maxLength={40}
+              onChange={(ev) =>
+                onChange({ ...counts, other: other.map((x, j) => (j === i ? { ...x, label: ev.target.value } : x)) })
+              }
+            />
+            <input
+              inputMode="numeric"
+              aria-label="People"
+              className={small}
+              value={o.count || ""}
+              placeholder="0"
+              onChange={(ev) =>
+                onChange({
+                  ...counts,
+                  other: other.map((x, j) => (j === i ? { ...x, count: num(ev.target.value) } : x)),
+                })
+              }
+            />
+            <span className="text-sm text-gray-600">people</span>
+            <button
+              type="button"
+              aria-label="Remove"
+              className="text-gray-400 hover:text-red-700"
+              onClick={() => onChange({ ...counts, other: other.filter((_, j) => j !== i) })}
+            >
+              ✕
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          className="text-sm font-medium text-blue-700 hover:underline"
+          onClick={() => onChange({ ...counts, other: [...other, { label: "", count: 1 }] })}
+        >
+          + Add another need
+        </button>
+      </div>
+
+      {total > 0 && (
+        <p className={`text-sm ${total > attendance ? "text-red-700" : "text-gray-600"}`}>
+          {total} of {attendance || 0} people have a dietary need
+          {total > attendance && ", which is more than are coming"}.
+        </p>
+      )}
+    </Card>
   );
 }
 

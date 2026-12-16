@@ -69,6 +69,7 @@ async function NewEvent() {
             kashrut: "meat",
             location: "",
             allergyNotes: "",
+            dietCounts: {},
           }}
         />
       )}

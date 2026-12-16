@@ -14,7 +14,8 @@ import {
   type EventRow,
 } from "@/lib/events";
 import { KashrutTag } from "@/components/Tags";
-import { MenuPlanner, type MenuItem } from "./MenuPlanner";
+import { parseDietCounts } from "@/lib/diets";
+import { MenuPlanner, type Extra, type MenuItem } from "./MenuPlanner";
 import { duplicateEvent } from "../actions";
 
 // One event: its details, and the menu planner with live cost per head.
@@ -35,7 +36,11 @@ async function Event({ params }: { params: PageProps<"/events/[id]">["params"] }
     getUserAndJsocs(supabase),
     supabase
       .from("event")
-      .select(`${EVENT_COLUMNS}, jsoc:jsoc_id ( name ), menu_item ( id, recipe_id, course, servings_override, position )`)
+      .select(
+        `${EVENT_COLUMNS}, jsoc:jsoc_id ( name ),
+        menu_item ( id, recipe_id, course, servings_override, position, diet_track ),
+        event_extra ( id, ingredient_id, per_person, unit, position )`,
+      )
       .eq("id", id)
       .maybeSingle(),
     getPlannerRecipes(supabase),
@@ -46,7 +51,15 @@ async function Event({ params }: { params: PageProps<"/events/[id]">["params"] }
 
   const e = data as unknown as EventRow & {
     jsoc: { name: string } | null;
-    menu_item: { id: string; recipe_id: string; course: string | null; servings_override: number | null; position: number }[];
+    menu_item: {
+      id: string;
+      recipe_id: string;
+      course: string | null;
+      servings_override: number | null;
+      position: number;
+      diet_track: string;
+    }[];
+    event_extra: { id: string; ingredient_id: string; per_person: number; unit: string; position: number }[];
   };
   const editable = canEdit(jsocs, e.jsoc_id);
   const menu: MenuItem[] = e.menu_item
@@ -56,7 +69,11 @@ async function Event({ params }: { params: PageProps<"/events/[id]">["params"] }
       recipeId: m.recipe_id,
       course: (m.course as MenuItem["course"]) ?? null,
       servingsOverride: m.servings_override,
+      dietTrack: m.diet_track,
     }));
+  const extras: Extra[] = e.event_extra
+    .sort((a, b) => a.position - b.position)
+    .map((x) => ({ id: x.id, ingredientId: x.ingredient_id, perPerson: Number(x.per_person), unit: x.unit }));
 
   const serve = e.serve_time ? e.serve_time.slice(0, 5) : null;
 
@@ -81,13 +98,20 @@ async function Event({ params }: { params: PageProps<"/events/[id]">["params"] }
           </p>
           {e.allergy_notes && (
             <p className="mt-1 text-sm">
-              <span className="text-gray-500">Allergy and diet notes: </span>
+              <span className="text-gray-500">Notes: </span>
               <span className="font-medium text-gray-800">{e.allergy_notes}</span>
             </p>
           )}
         </div>
-        {editable && (
-          <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href={`/events/${e.id}/shopping`}
+            className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+          >
+            Shopping list →
+          </Link>
+          {editable && (
+            <>
             <Link
               href={`/events/${e.id}/edit`}
               className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50"
@@ -103,8 +127,9 @@ async function Event({ params }: { params: PageProps<"/events/[id]">["params"] }
                 Same again next week
               </button>
             </form>
-          </div>
-        )}
+            </>
+          )}
+        </div>
       </div>
 
       <MenuPlanner
@@ -114,8 +139,10 @@ async function Event({ params }: { params: PageProps<"/events/[id]">["params"] }
           attendance: e.expected_attendance,
           budget: e.budget_gbp == null ? null : Number(e.budget_gbp),
           kashrut: e.kashrut,
+          dietCounts: parseDietCounts(e.diet_counts),
         }}
         menu={menu}
+        extras={extras}
         recipes={recipes}
         prices={prices}
         ingredients={ingredients}

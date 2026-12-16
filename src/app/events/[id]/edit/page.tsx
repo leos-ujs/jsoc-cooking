@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { canEdit, getUserAndJsocs } from "@/lib/data";
 import { DEFAULT_BUDGET_PER_HEAD, EVENT_COLUMNS, type EventRow } from "@/lib/events";
+import { parseDietCounts } from "@/lib/diets";
 import { EventForm } from "../../EventForm";
 
 // Change an event's date, numbers, kashrut or location.
@@ -63,6 +64,7 @@ async function EditEvent({
             kashrut: e.kashrut,
             location: e.location ?? "",
             allergyNotes: e.allergy_notes ?? "",
+            dietCounts: parseDietCounts(e.diet_counts),
           }}
         />
       )}

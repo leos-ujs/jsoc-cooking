@@ -15,14 +15,26 @@ import {
 } from "@/lib/costing";
 import type { PlannerIngredient, PlannerRecipe } from "@/lib/events";
 import { COURSES, KASHRUT_LABEL, KOSHER_CHECK_URL, formatQuantity, type Course, type Kashrut } from "@/lib/recipes";
-import { addMenuItem, removeMenuItem, setMenuServings } from "../actions";
+import { coverage, dietTracks, servingsFor, suits, trackLabel, type DietCounts, type Track } from "@/lib/diets";
+import {
+  addExtra,
+  addExtras,
+  addMenuItem,
+  removeExtra,
+  removeMenuItem,
+  setExtraPerPerson,
+  setMenuServings,
+} from "../actions";
 
 export type MenuItem = {
   id: string;
   recipeId: string;
   course: Course | null;
   servingsOverride: number | null;
+  dietTrack: string; // "all", "vegetarian", "allergen:tree_nuts"…
 };
+
+export type Extra = { id: string; ingredientId: string; perPerson: number; unit: string };
 
 type EventInfo = {
   id: string;
@@ -30,6 +42,7 @@ type EventInfo = {
   attendance: number;
   budget: number | null;
   kashrut: Kashrut;
+  dietCounts: DietCounts;
 };
 
 // The menu planner. Everything is worked out here in the browser from the
@@ -38,6 +51,7 @@ type EventInfo = {
 export function MenuPlanner({
   event,
   menu,
+  extras,
   recipes,
   prices,
   ingredients,
@@ -45,6 +59,7 @@ export function MenuPlanner({
 }: {
   event: EventInfo;
   menu: MenuItem[];
+  extras: Extra[];
   recipes: PlannerRecipe[];
   prices: Price[];
   ingredients: PlannerIngredient[];
@@ -59,25 +74,48 @@ export function MenuPlanner({
   const gramsEach = useMemo(() => new Map(ingredients.map((i) => [i.id, i.gramsEach])), [ingredients]);
   const priceFor = useMemo(() => makePriceLookup(prices, event.jsocId), [prices, event.jsocId]);
 
-  // Cost every dish on the menu for the people it's made for.
-  const dishes = menu
-    .map((m) => {
-      const recipe = recipeById.get(m.recipeId);
-      if (!recipe) return null; // recipe no longer visible (e.g. unshared)
-      const people = m.servingsOverride ?? event.attendance;
-      const { total, missing } = costRecipe(recipe, people, priceFor, gramsEach);
-      return { item: m, recipe, people, total, missing, course: m.course ?? recipe.course };
-    })
-    .filter((d): d is NonNullable<typeof d> => d !== null);
+  const tracks = useMemo(() => dietTracks(event.dietCounts), [event.dietCounts]);
 
-  const total = dishes.reduce((s, d) => s + d.total, 0);
+  // Who each dish is for and how many it serves (alternatives for dietary
+  // groups come out of the main dish's numbers), then what it costs.
+  const planned = menu
+    .map((m) => ({ item: m, recipe: recipeById.get(m.recipeId) }))
+    .filter((d): d is { item: MenuItem; recipe: PlannerRecipe } => !!d.recipe); // hidden recipes drop out
+  const people = servingsFor(
+    planned.map((d) => ({
+      course: d.item.course ?? d.recipe.course,
+      track: d.item.dietTrack,
+      dish: d.recipe,
+      override: d.item.servingsOverride,
+    })),
+    event.attendance,
+    tracks,
+  );
+  const dishes = planned.map((d, i) => {
+    const { total, missing } = costRecipe(d.recipe, people[i], priceFor, gramsEach);
+    return { ...d, people: people[i], total, missing, course: d.item.course ?? d.recipe.course };
+  });
+
+  const extraRows = extras.map((x) => {
+    const c = costLine({ ingredientId: x.ingredientId, quantity: x.perPerson, unit: x.unit, toTaste: false }, event.attendance, priceFor, gramsEach);
+    return { extra: x, ingredient: ingredientById.get(x.ingredientId), cost: c.cost };
+  });
+  const extrasTotal = extraRows.reduce((s, r) => s + (r.cost ?? 0), 0);
+
+  const foodTotal = dishes.reduce((s, d) => s + d.total, 0);
+  const total = foodTotal + extrasTotal;
   const perHead = total / event.attendance;
   const budgetPerHead = event.budget != null ? event.budget / event.attendance : null;
-  const missingLines = dishes.reduce((s, d) => s + d.missing, 0);
+  const missingLines =
+    dishes.reduce((s, d) => s + d.missing, 0) + extraRows.filter((r) => r.cost == null).length;
   const status = menuKashrut(dishes.map((d) => d.recipe.kashrut)).status;
   const clashes = dishes
     .map((d) => ({ title: d.recipe.title, why: kashrutClash(event.kashrut, d.recipe.kashrut) }))
     .filter((c) => c.why);
+  const dietCoverage = coverage(
+    dishes.map((d) => ({ course: d.course, track: d.item.dietTrack, dish: d.recipe, override: null })),
+    tracks,
+  );
 
   const run = (fn: () => Promise<{ error?: string }>) => {
     setError(null);
@@ -93,6 +131,8 @@ export function MenuPlanner({
       <aside className="lg:order-2">
         <div className="space-y-4 lg:sticky lg:top-4">
           <Summary
+            foodTotal={foodTotal}
+            extrasTotal={extrasTotal}
             total={total}
             perHead={perHead}
             budget={event.budget}
@@ -102,13 +142,16 @@ export function MenuPlanner({
             dishCount={dishes.length}
           />
           <KashrutPanel meal={event.kashrut} status={status} clashes={clashes} dishCount={dishes.length} />
+          {(tracks.length > 0 || (event.dietCounts.other ?? []).length > 0) && (
+            <DietPanel coverage={dietCoverage} other={event.dietCounts.other ?? []} dishCount={dishes.length} />
+          )}
           {dishes.length > 0 && (
             <p className="px-1 text-xs text-gray-500">
               Costs use your JSoc&apos;s prices where set, otherwise UJS estimates.{" "}
               <Link href="/prices" className="text-blue-700 hover:underline">
                 Check the price book
               </Link>
-              . The shopping list (next step) rounds up to whole packs.
+              . The shopping list rounds up to whole packs, so it comes out a little higher.
             </p>
           )}
         </div>
@@ -138,6 +181,7 @@ export function MenuPlanner({
                   <Dish
                     key={d.item.id}
                     dish={d}
+                    tracks={tracks}
                     attendance={event.attendance}
                     meal={event.kashrut}
                     editable={editable}
@@ -155,15 +199,16 @@ export function MenuPlanner({
                 (picking === c.value ? (
                   <Picker
                     course={c.value}
+                    tracks={tracks}
                     recipes={recipes}
-                    onMenu={new Set(dishes.map((d) => d.recipe.id))}
+                    onMenu={new Set(dishes.filter((d) => d.course === c.value).map((d) => `${d.recipe.id}|${d.item.dietTrack}`))}
                     meal={event.kashrut}
                     attendance={event.attendance}
                     priceFor={priceFor}
                     gramsEach={gramsEach}
                     pending={pending}
-                    onPick={(r) => {
-                      run(() => addMenuItem(event.id, r.id, c.value));
+                    onPick={(r, track) => {
+                      run(() => addMenuItem(event.id, r.id, c.value, track));
                       setPicking(null);
                     }}
                     onClose={() => setPicking(null)}
@@ -182,6 +227,17 @@ export function MenuPlanner({
             </section>
           );
         })}
+        <ExtrasSection
+          rows={extraRows}
+          attendance={event.attendance}
+          ingredients={ingredients}
+          editable={editable}
+          pending={pending}
+          onAddStandard={() => run(() => addExtras(event.id))}
+          onAdd={(id, pp, unit) => run(() => addExtra(event.id, id, pp, unit))}
+          onChange={(id, pp) => run(() => setExtraPerPerson(id, pp))}
+          onRemove={(id) => run(() => removeExtra(id))}
+        />
         {pending && <p className="text-sm text-gray-500">Saving…</p>}
       </div>
     </div>
@@ -191,6 +247,8 @@ export function MenuPlanner({
 // ---------------------------------------------------------------------------
 
 function Summary({
+  foodTotal,
+  extrasTotal,
   total,
   perHead,
   budget,
@@ -199,6 +257,8 @@ function Summary({
   missingLines,
   dishCount,
 }: {
+  foodTotal: number;
+  extrasTotal: number;
   total: number;
   perHead: number;
   budget: number | null;
@@ -218,6 +278,11 @@ function Summary({
       <div className="mt-1 text-sm text-gray-600">
         {formatGbp(total)} total for {attendance} people
       </div>
+      {extrasTotal > 0 && (
+        <div className="mt-0.5 text-xs text-gray-500">
+          Food {formatGbp(foodTotal)} · extras {formatGbp(extrasTotal)}
+        </div>
+      )}
 
       {budget != null ? (
         <div className="mt-4">
@@ -311,6 +376,7 @@ type DishData = {
 
 function Dish({
   dish,
+  tracks,
   attendance,
   meal,
   editable,
@@ -322,6 +388,7 @@ function Dish({
   onServings,
 }: {
   dish: DishData;
+  tracks: Track[];
   attendance: number;
   meal: Kashrut;
   editable: boolean;
@@ -343,7 +410,7 @@ function Dish({
     const n = parseInt(servingsText, 10);
     setEditingServings(false);
     if (!(n > 0) || n === people) return;
-    onServings(n === attendance ? null : n);
+    onServings(n);
   };
 
   return (
@@ -356,6 +423,11 @@ function Dish({
             </Link>
             <KashrutTag kashrut={recipe.kashrut} />
             <DietTags vegetarian={recipe.isVegetarian} vegan={recipe.isVegan} />
+            {item.dietTrack !== "all" && (
+              <span className="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800 ring-1 ring-inset ring-violet-200">
+                Alternative: {trackLabel(item.dietTrack, tracks).toLowerCase()}
+              </span>
+            )}
           </div>
           <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-gray-600">
             {editingServings ? (
@@ -396,7 +468,7 @@ function Dish({
                     onClick={() => onServings(null)}
                     className="ml-1.5 text-blue-700 hover:underline"
                   >
-                    reset to everyone
+                    reset
                   </button>
                 )}
               </span>
@@ -489,6 +561,7 @@ function Dish({
 
 function Picker({
   course,
+  tracks,
   recipes,
   onMenu,
   meal,
@@ -500,6 +573,7 @@ function Picker({
   onClose,
 }: {
   course: Course;
+  tracks: Track[];
   recipes: PlannerRecipe[];
   onMenu: Set<string>;
   meal: Kashrut;
@@ -507,10 +581,11 @@ function Picker({
   priceFor: (id: string) => Price | null;
   gramsEach: Map<string, number | null>;
   pending: boolean;
-  onPick: (r: PlannerRecipe) => void;
+  onPick: (r: PlannerRecipe, track: string) => void;
   onClose: () => void;
 }) {
   const [q, setQ] = useState("");
+  const [track, setTrack] = useState("all");
   const [anyCourse, setAnyCourse] = useState(false);
 
   const options = useMemo(() => {
@@ -522,13 +597,39 @@ function Picker({
         r,
         perHead: costRecipe(r, attendance, priceFor, gramsEach).total / attendance,
         clash: kashrutClash(meal, r.kashrut),
+        unsuitable: !suits(track, r),
       }))
-      // Dishes that fit the meal first, then by name.
-      .sort((a, b) => Number(!!a.clash) - Number(!!b.clash) || a.r.title.localeCompare(b.r.title));
-  }, [recipes, anyCourse, course, q, attendance, priceFor, gramsEach, meal]);
+      // Dishes that fit the meal (and the group) first, then by name.
+      .sort(
+        (a, b) =>
+          Number(!!a.clash || a.unsuitable) - Number(!!b.clash || b.unsuitable) ||
+          a.r.title.localeCompare(b.r.title),
+      );
+  }, [recipes, anyCourse, course, q, attendance, priceFor, gramsEach, meal, track]);
 
   return (
     <div className="border-t border-gray-100 bg-gray-50 px-5 py-4">
+      {tracks.length > 0 && (
+        <div className="mb-3 flex flex-wrap items-center gap-2 text-sm">
+          <span className="text-gray-600">This dish is for</span>
+          {[{ key: "all", label: "Everyone", count: 0 }, ...tracks].map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              aria-pressed={track === t.key}
+              onClick={() => setTrack(t.key)}
+              className={`rounded-full border px-2.5 py-0.5 text-xs ${
+                track === t.key
+                  ? "border-blue-700 bg-blue-700 text-white"
+                  : "border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
+              }`}
+            >
+              {t.label}
+              {t.key !== "all" && ` (${t.count})`}
+            </button>
+          ))}
+        </div>
+      )}
       <div className="flex flex-wrap items-center gap-3">
         <input
           autoFocus
@@ -557,8 +658,8 @@ function Picker({
         </p>
       ) : (
         <ul className="mt-3 max-h-80 divide-y divide-gray-100 overflow-y-auto rounded-md border border-gray-200 bg-white">
-          {options.map(({ r, perHead, clash }) => {
-            const already = onMenu.has(r.id);
+          {options.map(({ r, perHead, clash, unsuitable }) => {
+            const already = onMenu.has(`${r.id}|${track}`);
             return (
               <li key={r.id} className="flex items-center gap-3 px-3 py-2">
                 <div className="min-w-0 flex-1">
@@ -570,6 +671,11 @@ function Picker({
                   <div className="text-xs text-gray-500">
                     {r.ownerJsocName}
                     {clash && <span className="ml-2 font-medium text-red-700">{clash}</span>}
+                    {unsuitable && (
+                      <span className="ml-2 font-medium text-red-700">
+                        Not suitable: {trackLabel(track, tracks).toLowerCase()}
+                      </span>
+                    )}
                   </div>
                 </div>
                 <div className="text-right text-sm tabular-nums text-gray-700">
@@ -579,7 +685,7 @@ function Picker({
                 <button
                   type="button"
                   disabled={pending || already}
-                  onClick={() => onPick(r)}
+                  onClick={() => onPick(r, track)}
                   className="rounded-md bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-gray-300"
                 >
                   {already ? "Added" : "Add"}
@@ -590,5 +696,253 @@ function Picker({
         </ul>
       )}
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+
+function DietPanel({
+  coverage,
+  other,
+  dishCount,
+}: {
+  coverage: { track: Track; missing: string[] }[];
+  other: { label: string; count: number }[];
+  dishCount: number;
+}) {
+  const courseName = (c: string) => COURSES.find((x) => x.value === c)?.label.toLowerCase() ?? c;
+  return (
+    <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+      <div className="text-sm text-gray-600">Dietary needs</div>
+      <ul className="mt-2 space-y-2 text-sm">
+        {coverage.map(({ track, missing }) => (
+          <li key={track.key} className="flex items-start justify-between gap-3">
+            <span>
+              <span className="font-medium">{track.label}</span>{" "}
+              <span className="text-gray-500">({track.count})</span>
+            </span>
+            {dishCount === 0 ? null : missing.length === 0 ? (
+              <span className="text-green-800">Covered ✓</span>
+            ) : (
+              <span className="text-right text-amber-800">Needs a {missing.map(courseName).join(", ")}</span>
+            )}
+          </li>
+        ))}
+        {other.map((o) => (
+          <li key={o.label} className="flex justify-between gap-3">
+            <span>
+              <span className="font-medium first-letter:uppercase">No {o.label}</span>{" "}
+              <span className="text-gray-500">({o.count})</span>
+            </span>
+            <span className="text-gray-500">Check by hand</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-3 text-xs text-gray-500">
+        When adding a dish, choose who it&apos;s for. An alternative is sized to its group, and the main dish
+        shrinks to match.
+      </p>
+    </section>
+  );
+}
+
+function ExtrasSection({
+  rows,
+  attendance,
+  ingredients,
+  editable,
+  pending,
+  onAddStandard,
+  onAdd,
+  onChange,
+  onRemove,
+}: {
+  rows: { extra: Extra; ingredient: PlannerIngredient | undefined; cost: number | null }[];
+  attendance: number;
+  ingredients: PlannerIngredient[];
+  editable: boolean;
+  pending: boolean;
+  onAddStandard: () => void;
+  onAdd: (ingredientId: string, perPerson: number, unit: string) => void;
+  onChange: (id: string, perPerson: number) => void;
+  onRemove: (id: string) => void;
+}) {
+  const [adding, setAdding] = useState(false);
+  const [newId, setNewId] = useState("");
+  const [newAmount, setNewAmount] = useState("1");
+  const total = rows.reduce((s, r) => s + (r.cost ?? 0), 0);
+  const used = new Set(rows.map((r) => r.extra.ingredientId));
+  const nonFood = ingredients.filter((i) => i.kind !== "food" && !used.has(i.id));
+  const food = ingredients.filter((i) => i.kind === "food" && !used.has(i.id));
+  const chosen = ingredients.find((i) => i.id === newId);
+
+  return (
+    <section className="rounded-lg border border-gray-200 bg-white shadow-sm">
+      <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-3">
+        <div>
+          <h2 className="text-lg font-semibold">Extras</h2>
+          <p className="text-xs text-gray-500">Challah, grape juice, drinks and disposables, per person</p>
+        </div>
+        {rows.length > 0 && (
+          <span className="text-sm text-gray-600">{formatGbp(total / attendance)} a head</span>
+        )}
+      </div>
+
+      {rows.length === 0 ? (
+        <div className="px-5 py-4 text-sm text-gray-500">
+          No extras yet.
+          {editable && (
+            <button
+              type="button"
+              disabled={pending}
+              onClick={onAddStandard}
+              className="ml-2 font-medium text-blue-700 hover:underline"
+            >
+              Add the usual (challah, grape juice, drinks, plates…)
+            </button>
+          )}
+        </div>
+      ) : (
+        <ul className="divide-y divide-gray-100">
+          {rows.map((r) => (
+            <ExtraRow
+              key={r.extra.id}
+              row={r}
+              attendance={attendance}
+              editable={editable}
+              pending={pending}
+              onChange={(pp) => onChange(r.extra.id, pp)}
+              onRemove={() => onRemove(r.extra.id)}
+            />
+          ))}
+        </ul>
+      )}
+
+      {editable &&
+        (adding ? (
+          <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 bg-gray-50 px-5 py-3 text-sm">
+            <select
+              value={newId}
+              onChange={(e) => setNewId(e.target.value)}
+              className="rounded-md border border-gray-300 bg-white px-2 py-1.5"
+            >
+              <option value="">Choose an item…</option>
+              <optgroup label="Drinks, kiddush and disposables">
+                {nonFood.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.name}
+                  </option>
+                ))}
+              </optgroup>
+              <optgroup label="Other ingredients">
+                {food.map((i) => (
+                  <option key={i.id} value={i.id}>
+                    {i.name}
+                  </option>
+                ))}
+              </optgroup>
+            </select>
+            <input
+              inputMode="decimal"
+              aria-label="Amount per person"
+              value={newAmount}
+              onChange={(e) => setNewAmount(e.target.value.replace(/[^\d.]/g, ""))}
+              className="w-20 rounded-md border border-gray-300 px-2 py-1.5 text-right"
+            />
+            <span className="text-gray-600">{chosen ? unitWord(chosen.defaultUnit) : ""} per person</span>
+            <button
+              type="button"
+              disabled={!chosen || pending}
+              onClick={() => {
+                onAdd(newId, Number(newAmount) || 0, chosen!.defaultUnit);
+                setAdding(false);
+                setNewId("");
+              }}
+              className="rounded-md bg-blue-700 px-3 py-1.5 font-medium text-white hover:bg-blue-800 disabled:bg-gray-300"
+            >
+              Add
+            </button>
+            <button type="button" onClick={() => setAdding(false)} className="text-gray-600 hover:underline">
+              Cancel
+            </button>
+          </div>
+        ) : (
+          <div className="border-t border-gray-100 px-5 py-3">
+            <button
+              type="button"
+              onClick={() => setAdding(true)}
+              className="text-sm font-medium text-blue-700 hover:underline"
+            >
+              + Add an extra
+            </button>
+          </div>
+        ))}
+    </section>
+  );
+}
+
+function unitWord(unit: string) {
+  return unit === "each" ? "items" : unit;
+}
+
+function ExtraRow({
+  row,
+  attendance,
+  editable,
+  pending,
+  onChange,
+  onRemove,
+}: {
+  row: { extra: Extra; ingredient: PlannerIngredient | undefined; cost: number | null };
+  attendance: number;
+  editable: boolean;
+  pending: boolean;
+  onChange: (perPerson: number) => void;
+  onRemove: () => void;
+}) {
+  const { extra, ingredient, cost } = row;
+  const [text, setText] = useState(String(extra.perPerson));
+  const q = formatQuantity(extra.perPerson, extra.unit, attendance);
+  const save = () => {
+    const n = Number(text);
+    if (text.trim() !== "" && n >= 0 && n !== extra.perPerson) onChange(n);
+  };
+  return (
+    <li className="flex flex-wrap items-center gap-x-4 gap-y-1 px-5 py-3 text-sm">
+      <span className="min-w-36 flex-1 font-medium first-letter:uppercase">{ingredient?.name ?? "?"}</span>
+      <span className="flex items-center gap-1 text-gray-600">
+        {editable ? (
+          <input
+            inputMode="decimal"
+            aria-label={`${ingredient?.name} per person`}
+            value={text}
+            onChange={(e) => setText(e.target.value.replace(/[^\d.]/g, ""))}
+            onBlur={save}
+            onKeyDown={(e) => e.key === "Enter" && save()}
+            className="w-16 rounded border border-gray-300 px-1.5 py-0.5 text-right text-gray-900"
+          />
+        ) : (
+          extra.perPerson
+        )}
+        {extra.unit === "each" ? "" : `${extra.unit} `}per person
+      </span>
+      <span className="w-24 text-right font-semibold tabular-nums">
+        {q ? `${q.amount}${q.unit ? ` ${q.unit}` : ""}` : ""}
+      </span>
+      <span className="w-20 text-right tabular-nums">
+        {cost != null ? formatGbp(cost) : <span className="text-xs text-amber-700">no price</span>}
+      </span>
+      {editable && (
+        <button
+          type="button"
+          disabled={pending}
+          onClick={onRemove}
+          aria-label={`Remove ${ingredient?.name}`}
+          className="text-gray-400 hover:text-red-700"
+        >
+          ✕
+        </button>
+      )}
+    </li>
   );
 }

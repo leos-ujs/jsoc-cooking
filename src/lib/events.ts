@@ -54,10 +54,12 @@ export type EventRow = {
   kashrut: Kashrut;
   location: string | null;
   allergy_notes: string | null;
+  diet_counts: unknown; // see parseDietCounts in diets.ts
+  default_supplier_id: string | null;
 };
 
 export const EVENT_COLUMNS =
-  "id, jsoc_id, type, title, event_date, serve_time, expected_attendance, budget_gbp, kashrut, location, allergy_notes";
+  "id, jsoc_id, type, title, event_date, serve_time, expected_attendance, budget_gbp, kashrut, location, allergy_notes, diet_counts, default_supplier_id";
 
 // ---------------------------------------------------------------------------
 // Data for costing
@@ -79,18 +81,31 @@ export async function getPrices(supabase: SupabaseClient): Promise<Price[]> {
   }));
 }
 
-export type PlannerIngredient = { id: string; name: string; gramsEach: number | null; needsHechsher: boolean };
+export type PlannerIngredient = {
+  id: string;
+  name: string;
+  gramsEach: number | null;
+  needsHechsher: boolean;
+  defaultUnit: string;
+  aisle: string | null;
+  kind: "food" | "drinks" | "kiddush" | "disposables" | "fee" | "other";
+  kashrut: Kashrut;
+};
 
 export async function getPlannerIngredients(supabase: SupabaseClient): Promise<PlannerIngredient[]> {
   const { data } = await supabase
     .from("ingredient")
-    .select("id, name, grams_each, needs_hechsher")
+    .select("id, name, grams_each, needs_hechsher, default_unit, aisle, kind, kashrut")
     .order("name");
   return (data ?? []).map((i) => ({
     id: i.id,
     name: i.name,
     gramsEach: i.grams_each == null ? null : Number(i.grams_each),
     needsHechsher: i.needs_hechsher,
+    defaultUnit: i.default_unit,
+    aisle: i.aisle,
+    kind: i.kind,
+    kashrut: i.kashrut,
   }));
 }
 
