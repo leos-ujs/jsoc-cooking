@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { AppHeader } from "@/components/AppHeader";
 
 // The signed-in home page: which JSocs you belong to, and a way into the recipe book.
-// Events and shopping lists hang off this in the coming weeks.
+// Shopping lists and cooking schedules hang off events in the coming weeks.
 // Pages that read the login cookie render per request, so they stream inside <Suspense>.
 export default function DashboardPage() {
   return (
@@ -31,6 +31,16 @@ async function Dashboard() {
 
   return (
     <main className="mx-auto max-w-3xl p-8">
+      <Link
+        href="/events"
+        className="mb-4 block rounded-lg border border-gray-200 bg-white p-5 shadow-sm transition hover:border-blue-400 hover:shadow"
+      >
+        <h2 className="text-lg font-semibold">Events and menus →</h2>
+        <p className="mt-1 text-sm text-gray-600">
+          Plan an FND or Shabbat lunch: pick dishes course by course and see the cost a head against
+          your budget.
+        </p>
+      </Link>
       <Link
         href="/recipes"
         className="block rounded-lg border border-gray-200 bg-white p-5 shadow-sm transition hover:border-blue-400 hover:shadow"
