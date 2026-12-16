@@ -66,11 +66,28 @@ supabase/seed*.sql     pilot JSocs, starter ingredients, Leeds recipes
 src/proxy.ts           session refresh and sign-in redirect
 src/lib/supabase/      database clients for server and browser code
 src/app/               pages: / (landing), /login, /auth/callback, /dashboard
+src/app/recipes/       recipe book: list + search, recipe page with headcount scaler,
+                       add/edit form, and server actions that save, copy and delete
+src/lib/recipes.ts     tag labels and the maths that scales a recipe to a headcount
+src/lib/data.ts        shared database reads (your JSocs and roles, ingredient list)
+src/components/        top bar and the coloured meat/milk/parev and diet tags
 ```
+
+## The recipe book
+
+- **/recipes** lists every recipe you may see: your JSocs' own, plus any another JSoc has
+  marked "Share with other JSocs". Search matches dish names and ingredients; filters cover
+  JSoc, meat/milk/parev, vegetarian/vegan and "free from" allergens.
+- **/recipes/[id]** shows one recipe, credited to the JSoc that made it. Type a headcount and
+  every amount rescales (amounts are stored per person, so 0.12 kg potatoes × 120 = 14.4 kg).
+  Ingredients that need a hechsher get a link to KLBD's isitkosher.uk.
+- Cooks and admins see **New recipe** and **Edit**. The form warns when the meat/milk/parev
+  label or allergens don't match the ingredients. Another JSoc's shared recipe can be
+  **copied** to your JSoc; the copy says which JSoc it's based on.
 
 ## Roadmap
 
-Week 1 (this commit): schema, security rules, sign-in, dashboard.
+Week 1: schema, security rules, sign-in, dashboard. Week 2: recipe book.
 Next: recipe book (week 2), ingredients and price book (week 3), events and menus (week 4),
 shopping lists (week 5), cooking schedule and shared library (week 6), testing (week 7),
 pilot launch (week 8).
