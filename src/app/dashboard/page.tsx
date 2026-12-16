@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { signOut } from "../login/actions";
@@ -29,9 +30,14 @@ async function Dashboard() {
     <main className="mx-auto max-w-3xl p-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold">Your JSocs</h1>
-        <form action={signOut}>
-          <button className="text-sm text-gray-600 hover:underline">Sign out</button>
-        </form>
+        <div className="flex items-center gap-4">
+          <Link href="/account/password" className="text-sm text-gray-600 hover:underline">
+            Set password
+          </Link>
+          <form action={signOut}>
+            <button className="text-sm text-gray-600 hover:underline">Sign out</button>
+          </form>
+        </div>
       </div>
 
       {memberships && memberships.length > 0 ? (
