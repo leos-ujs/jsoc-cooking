@@ -17,6 +17,7 @@ Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CS
    - `supabase/migrations/20261216120000_recipe_course.sql` (starter/main/side/dessert on every recipe)
    - `supabase/migrations/20261216140000_events_and_price_book.sql` (event location and kashrut, item weights for costing)
    - `supabase/migrations/20261216160000_diets_extras_shopping.sql` (meal extras, shopping list changes, ticking)
+   - `supabase/migrations/20261217120000_cooking_schedule.sql` (cooking days, schedule tasks, helpers, copying plans)
    - `supabase/seed.sql` (the 4 pilot JSocs and starter ingredients)
    - `supabase/seed_leeds_recipes.sql` (21 Leeds JSoc recipes, stored per person)
    - `supabase/seed_leeds_jsoc_recipes.sql` (19 more Leeds recipes from past FND and Shabbat lunch sheets)
@@ -75,9 +76,15 @@ src/app/               pages: / (landing), /login, /auth/callback, /dashboard
 src/app/recipes/       recipe book: list + search, recipe page with headcount scaler,
                        add/edit form, and server actions that save, copy and delete
 src/app/events/        events: list, new/edit form, and the menu planner with cost per head
+src/app/events/[id]/schedule/  cooking schedule: cooking days, half-hour slots, drag-and-drop
+                       dishes and tasks, people needed and assigned, ticks, staff rota,
+                       autofill, copy from another event, and other events that week
+src/app/events/[id]/copy/      copy a whole event plan (menu, extras, shopping changes,
+                       to-dos, schedule) to a new date
 src/app/prices/        price book: UJS estimates plus each JSoc's own prices
 src/lib/recipes.ts     tag labels and the maths that scales a recipe to a headcount
 src/lib/costing.ts     unit conversion, price lookup and the cost of a recipe or menu
+src/lib/schedule.ts    slot maths and the autofill that builds and staffs a schedule
 src/lib/events.ts      event labels and the reads the planner and price book share
 src/lib/data.ts        shared database reads (your JSocs and roles, ingredient list)
 src/components/        top bar and the coloured meat/milk/parev and diet tags

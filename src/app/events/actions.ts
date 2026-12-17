@@ -119,44 +119,30 @@ async function addStandardExtras(
   return error ? { error: error.message } : {};
 }
 
-// "Same again next week": copy the event and its menu one week later, then open
-// the edit form so the cook can fix the date and headcount.
-export async function duplicateEvent(formData: FormData) {
+// Copy a whole event plan to a new date: the event's details plus whichever of
+// its menu, extras, shopping list changes, to-dos and cooking schedule the cook
+// picked. The copy happens in one database call, so it's all or nothing.
+const PLAN_PARTS = ["menu", "extras", "shopping", "todos", "schedule"];
+
+export async function copyEventPlan(_prev: SaveState, formData: FormData): Promise<SaveState> {
   const id = String(formData.get("id"));
+  const date = String(formData.get("date") ?? "");
+  const attendance = Number(formData.get("attendance"));
+  const title = String(formData.get("title") ?? "").trim().slice(0, 120);
+  const parts = formData.getAll("parts").map(String).filter((p) => PLAN_PARTS.includes(p));
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Pick a date for the new event." };
+  if (!(attendance > 0)) return { error: "Say roughly how many people are coming." };
+
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  const { data: e } = await supabase
-    .from("event")
-    .select(
-      `jsoc_id, type, title, event_date, serve_time, expected_attendance, budget_gbp, kashrut,
-       location, shabbat_starts, diet_counts,
-       menu_item ( recipe_id, course, servings_override, position, diet_track ),
-       event_extra ( ingredient_id, per_person, unit, position )`,
-    )
-    .eq("id", id)
-    .single();
-  if (!e) redirect(`/events/${id}`);
-
-  const { menu_item, event_extra, event_date, ...fields } = e;
-  const [y, m, d] = event_date.split("-").map(Number);
-  const nextWeek = new Date(Date.UTC(y, m - 1, d + 7)).toISOString().slice(0, 10);
-
-  const { data: copy, error } = await supabase
-    .from("event")
-    .insert({ ...fields, event_date: nextWeek, created_by: user?.id })
-    .select("id")
-    .single();
-  if (error || !copy) throw new Error(error?.message ?? "Couldn't copy the event");
-
-  if (menu_item.length)
-    await supabase.from("menu_item").insert(menu_item.map((mi) => ({ ...mi, event_id: copy.id })));
-  if (event_extra.length)
-    await supabase.from("event_extra").insert(event_extra.map((x) => ({ ...x, event_id: copy.id })));
-
-  redirect(`/events/${copy.id}/edit?copied=1`);
+  const { data, error } = await supabase.rpc("copy_event_plan", {
+    p_source: id,
+    p_date: date,
+    p_title: title,
+    p_attendance: Math.round(attendance),
+    p_parts: parts,
+  });
+  if (error) return { error: error.code === "42501" ? "Only cooks and admins can copy this event." : error.message };
+  redirect(`/events/${data}`);
 }
 
 // ---------------------------------------------------------------------------

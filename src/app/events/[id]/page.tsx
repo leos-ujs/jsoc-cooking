@@ -16,7 +16,6 @@ import {
 import { KashrutTag } from "@/components/Tags";
 import { parseDietCounts } from "@/lib/diets";
 import { MenuPlanner, type Extra, type MenuItem } from "./MenuPlanner";
-import { duplicateEvent } from "../actions";
 
 // One event: its details, and the menu planner with live cost per head.
 export default function EventPage({ params }: PageProps<"/events/[id]">) {
@@ -105,6 +104,12 @@ async function Event({ params }: { params: PageProps<"/events/[id]">["params"] }
         </div>
         <div className="flex flex-wrap gap-2">
           <Link
+            href={`/events/${e.id}/schedule`}
+            className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
+          >
+            Cooking schedule →
+          </Link>
+          <Link
             href={`/events/${e.id}/shopping`}
             className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
           >
@@ -118,15 +123,13 @@ async function Event({ params }: { params: PageProps<"/events/[id]">["params"] }
             >
               Edit details
             </Link>
-            <form action={duplicateEvent}>
-              <input type="hidden" name="id" value={e.id} />
-              <button
-                className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50"
-                title="Copy this event and its menu to one week later"
-              >
-                Same again next week
-              </button>
-            </form>
+            <Link
+              href={`/events/${e.id}/copy`}
+              className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50"
+              title="Start a new event from this one: menu, extras, shopping changes, to-dos and schedule"
+            >
+              Copy plan
+            </Link>
             </>
           )}
         </div>
