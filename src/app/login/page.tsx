@@ -18,7 +18,7 @@ async function Login({ searchParams }: { searchParams: Params }) {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-semibold">Sign in to JSoc Cooking</h1>
+      <h1 className="text-2xl font-semibold">Sign in to UJ-Cook</h1>
       <InstalledAppHint />
 
       {sent && (
