@@ -16,9 +16,13 @@ Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CS
    - `supabase/migrations/20261215020000_lock_down_helper_functions.sql` (security hardening)
    - `supabase/migrations/20261216100000_grant_signed_in_access.sql` (lets signed-in users reach the tables; RLS still filters rows)
    - `supabase/migrations/20261216120000_recipe_course.sql` (starter/main/side/dessert on every recipe)
+   - `supabase/migrations/20261216140000_events_and_price_book.sql` (event location and kashrut, item weights for costing)
+   - `supabase/migrations/20261216160000_diets_extras_shopping.sql` (meal extras, shopping list changes, ticking)
    - `supabase/seed.sql` (the 4 pilot JSocs and starter ingredients)
    - `supabase/seed_leeds_recipes.sql` (21 Leeds JSoc recipes, stored per person)
    - `supabase/seed_leeds_jsoc_recipes.sql` (19 more Leeds recipes from past FND and Shabbat lunch sheets)
+   - `supabase/seed_price_book.sql` (a UJS-wide starting price for every ingredient)
+   - `supabase/seed_extras_and_shops.sql` (supermarkets, Leeds' butcher and bakery, default extras)
 4. In Supabase, open **Authentication > URL Configuration** and add
    `http://localhost:3000/auth/callback` as a redirect URL.
    For Google sign-in, also enable the Google provider under **Authentication > Providers**.
@@ -71,7 +75,11 @@ src/lib/supabase/      database clients for server and browser code
 src/app/               pages: / (landing), /login, /auth/callback, /dashboard
 src/app/recipes/       recipe book: list + search, recipe page with headcount scaler,
                        add/edit form, and server actions that save, copy and delete
+src/app/events/        events: list, new/edit form, and the menu planner with cost per head
+src/app/prices/        price book: UJS estimates plus each JSoc's own prices
 src/lib/recipes.ts     tag labels and the maths that scales a recipe to a headcount
+src/lib/costing.ts     unit conversion, price lookup and the cost of a recipe or menu
+src/lib/events.ts      event labels and the reads the planner and price book share
 src/lib/data.ts        shared database reads (your JSocs and roles, ingredient list)
 src/components/        top bar and the coloured meat/milk/parev and diet tags
 ```
@@ -90,9 +98,53 @@ src/components/        top bar and the coloured meat/milk/parev and diet tags
   label or allergens don't match the ingredients. Another JSoc's shared recipe can be
   **copied** to your JSoc; the copy says which JSoc it's based on.
 
+## Events and menus
+
+- **/events** lists your JSocs' events, coming up first, with each menu's cost a head against budget.
+- **New event**: FND, Shabbat lunch or other; date, serving time, expected attendance, total budget
+  (it suggests £5.50 a head, in line with past Leeds FNDs), meat/milk/parev, location, and
+  anonymised allergy notes.
+- **/events/[id]** is the menu planner. Add dishes course by course from your recipes or shared
+  ones. Each dish is scaled to the headcount (or a smaller number, e.g. a veggie main for 12),
+  shows its scaled quantities and cost, and the side panel shows cost a head, a budget bar and
+  kashrut warnings (a milk dish at a meat meal, or a menu mixing meat and milk).
+- **Same again next week** copies an event, its menu and extras one week on.
+- **Dietary needs**: the event form takes how many people are vegetarian, vegan, gluten free,
+  or avoiding an allergen, plus other needs like kiwi. When adding a dish, the cook says who it's
+  for; an alternative is sized to the groups that eat it and the main dish shrinks to match
+  (120 coming, 12 vegetarian: chicken for 108). The side panel says which groups still need a
+  dish in each course. Logic in `src/lib/diets.ts`.
+- **Extras**: challah, grape juice, soft drinks and disposables, set per person (UJS defaults in
+  `event_extra_template`, copied onto each new event) and included in the cost a head.
+
+## The shopping list
+
+`/events/[id]/shopping` (`src/lib/shopping.ts`) is worked out fresh from the menu and extras every
+time, so it never goes out of date: each dish is scaled, the same ingredient is added up across
+dishes, rounded up to whole packs and priced. Items are grouped by shop. Meat goes to the JSoc's
+butcher and bakery items to its bakery (once added as shops), everything else to the event's main
+shop. Cooks can change any item's shop, move a whole shop's items at once, mark items "have it",
+change the number of packs, add items by hand and add local shops. Anyone in the JSoc can tick
+items off. Only those changes are stored, in `shopping_item`. Print and "Copy for WhatsApp" are
+on the page.
+
+**How a dish is costed** (`src/lib/costing.ts`): each ingredient line is scaled to the headcount,
+converted to the unit its price is in, and charged pro rata. 0.12 kg potatoes × 120 = 14.4 kg;
+at £1.65 for 2.5 kg that is £9.50. Weights and volumes count as equal (1 ml ≈ 1 g), and items
+bought by count use `ingredient.grams_each` (an onion ≈ 150 g). Whole-pack rounding comes with the
+shopping list.
+
+## The price book
+
+- **/prices** shows every ingredient's UJS-wide estimate and your JSoc's own price, with Tesco
+  and Sainsbury's search links to check today's price (neither shop has a public price feed).
+- Cooks set their JSoc's price from receipts; menus use it instead of the UJS estimate.
+  In the database a price with `jsoc_id` empty is the UJS estimate; one with a `jsoc_id` belongs
+  to that JSoc, and the security rules only let its cooks change it.
+
 ## Roadmap
 
-Week 1: schema, security rules, sign-in, dashboard. Week 2: recipe book.
-Next: recipe book (week 2), ingredients and price book (week 3), events and menus (week 4),
-shopping lists (week 5), cooking schedule and shared library (week 6), testing (week 7),
+Done: schema, security rules, sign-in, dashboard (week 1); recipe book (week 2);
+price book (week 3); events and menus (week 4); shopping list (week 5).
+Next: paste-to-import recipes (from week 3), cooking schedule and shared library (week 6), testing (week 7),
 pilot launch (week 8).
