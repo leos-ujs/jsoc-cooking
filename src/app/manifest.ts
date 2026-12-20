@@ -4,8 +4,8 @@ import type { MetadataRoute } from "next";
 // and that it should open full screen without the browser bars.
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "JSoc Cooking",
-    short_name: "JSoc Cooking",
+    name: "UJ-Cook",
+    short_name: "UJ-Cook",
     description: "Plan JSoc Friday night dinners and Shabbat lunches",
     id: "/",
     start_url: "/dashboard",

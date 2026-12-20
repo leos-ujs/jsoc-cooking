@@ -15,7 +15,7 @@ export function AppHeader() {
     <header className="border-b border-gray-200 bg-white print:hidden">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 pt-3 sm:flex-nowrap sm:py-3 sm:px-6">
         <Link href="/dashboard" className="whitespace-nowrap font-semibold text-gray-900">
-          JSoc Cooking
+          UJ-Cook
         </Link>
         <nav className="order-last -mx-2 flex w-full text-sm sm:order-none sm:mx-0 sm:w-auto sm:gap-4">
           {LINKS.map((l) => (

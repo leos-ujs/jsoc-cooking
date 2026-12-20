@@ -1,4 +1,4 @@
-# JSoc Cooking
+# UJ-Cook
 
 A web app for JSoc committee cooks to plan Friday night dinners and Shabbat lunches:
 menus from their own and shared recipes, shopping lists sized to attendance and budget,

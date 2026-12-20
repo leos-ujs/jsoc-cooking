@@ -14,11 +14,11 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "JSoc Cooking",
+  title: "UJ-Cook",
   description: "Plan JSoc Friday night dinners and Shabbat lunches",
-  applicationName: "JSoc Cooking",
+  applicationName: "UJ-Cook",
   // Lets iPhones open the site full screen when it's added to the home screen.
-  appleWebApp: { title: "JSoc Cooking", statusBarStyle: "default" },
+  appleWebApp: { title: "UJ-Cook", statusBarStyle: "default" },
   formatDetection: { telephone: false },
 };
 
