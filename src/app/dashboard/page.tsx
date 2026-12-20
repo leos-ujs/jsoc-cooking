@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { signOut } from "../login/actions";
+import { AppHeader } from "@/components/AppHeader";
 
-// The signed-in home page. For now it shows which JSocs you belong to;
-// events, recipes and shopping lists hang off this in the coming weeks.
+// The signed-in home page: which JSocs you belong to, and a way into the recipe book.
+// Events and shopping lists hang off this in the coming weeks.
 // Pages that read the login cookie render per request, so they stream inside <Suspense>.
 export default function DashboardPage() {
   return (
-    <Suspense fallback={<main className="p-8 text-gray-600">Loading…</main>}>
-      <Dashboard />
-    </Suspense>
+    <div className="flex min-h-screen flex-col bg-gray-50 text-gray-900">
+      <AppHeader />
+      <Suspense fallback={<main className="p-8 text-gray-600">Loading…</main>}>
+        <Dashboard />
+      </Suspense>
+    </div>
   );
 }
 
@@ -28,20 +31,19 @@ async function Dashboard() {
 
   return (
     <main className="mx-auto max-w-3xl p-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-semibold">Your JSocs</h1>
-        <div className="flex items-center gap-4">
-          <Link href="/account/password" className="text-sm text-gray-600 hover:underline">
-            Set password
-          </Link>
-          <form action={signOut}>
-            <button className="text-sm text-gray-600 hover:underline">Sign out</button>
-          </form>
-        </div>
-      </div>
+      <Link
+        href="/recipes"
+        className="block rounded-lg border border-gray-200 bg-white p-5 shadow-sm transition hover:border-blue-400 hover:shadow"
+      >
+        <h2 className="text-lg font-semibold">Recipe book →</h2>
+        <p className="mt-1 text-sm text-gray-600">
+          Browse your JSoc&apos;s recipes and ones other JSocs have shared, scaled to your headcount.
+        </p>
+      </Link>
 
+      <h1 className="mt-8 text-xl font-semibold">Your JSocs</h1>
       {memberships && memberships.length > 0 ? (
-        <ul className="mt-6 divide-y rounded-md border">
+        <ul className="mt-3 divide-y rounded-md border bg-white">
           {memberships.map((m) => {
             const jsoc = m.jsoc as unknown as { id: string; name: string; city: string | null };
             return (
