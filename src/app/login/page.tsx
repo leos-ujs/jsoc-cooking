@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { InstalledAppHint } from "@/components/InstalledAppHint";
 import { signInWithEmail, signInWithGoogle, signInWithPassword } from "./actions";
 
 type Params = Promise<{ sent?: string; error?: string }>;
@@ -18,6 +19,7 @@ async function Login({ searchParams }: { searchParams: Params }) {
   return (
     <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
       <h1 className="text-2xl font-semibold">Sign in to JSoc Cooking</h1>
+      <InstalledAppHint />
 
       {sent && (
         <p className="rounded-md bg-green-50 p-3 text-sm text-green-800">

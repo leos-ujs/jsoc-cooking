@@ -9,7 +9,7 @@ import { RecipeBrowser, type RecipeCard } from "./RecipeBrowser";
 // in the browser.
 export default function RecipesPage() {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-6xl p-6 text-gray-600">Loading recipes…</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-4 py-6 sm:p-6 text-gray-600">Loading recipes…</main>}>
       <Recipes />
     </Suspense>
   );
@@ -31,7 +31,7 @@ async function Recipes() {
 
   if (error) {
     return (
-      <main className="mx-auto w-full max-w-6xl p-6">
+      <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:p-6">
         <p className="rounded-md bg-red-50 p-3 text-sm text-red-800">
           Couldn&apos;t load recipes: {error.message}
         </p>

@@ -9,7 +9,7 @@ import { RecipeForm } from "../../RecipeForm";
 // Edit a recipe. Only cooks and admins of the recipe's own JSoc get here.
 export default function EditRecipePage({ params }: PageProps<"/recipes/[id]/edit">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-4xl p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-4xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
       <EditRecipe params={params} />
     </Suspense>
   );

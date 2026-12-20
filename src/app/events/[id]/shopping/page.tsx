@@ -20,7 +20,7 @@ import { ShoppingList } from "./ShoppingList";
 // up, rounded to packs, priced and grouped by shop.
 export default function ShoppingPage({ params }: PageProps<"/events/[id]/shopping">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-5xl p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-5xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
       <Shopping params={params} />
     </Suspense>
   );

@@ -9,7 +9,7 @@ import { PriceBook, type PriceRow } from "./PriceBook";
 // the JSoc's price first.
 export default function PricesPage() {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-5xl p-6 text-gray-600">Loading prices…</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-5xl px-4 py-6 sm:p-6 text-gray-600">Loading prices…</main>}>
       <Prices />
     </Suspense>
   );

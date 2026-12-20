@@ -7,7 +7,7 @@ import { RecipeForm } from "../RecipeForm";
 // Add a recipe to one of your JSocs (cooks and admins only).
 export default function NewRecipePage() {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-4xl p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-4xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
       <NewRecipe />
     </Suspense>
   );

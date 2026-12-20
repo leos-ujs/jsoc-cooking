@@ -10,7 +10,7 @@ import { ScheduleBoard, type Dish, type OtherEvent, type PastEvent } from "./Sch
 // The cooking schedule and staff rota for one event.
 export default function SchedulePage({ params }: PageProps<"/events/[id]/schedule">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-7xl p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-7xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
       <Schedule params={params} />
     </Suspense>
   );

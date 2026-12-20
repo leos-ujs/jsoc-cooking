@@ -9,7 +9,7 @@ import { EventForm } from "../EventForm";
 // Plan a new FND or Shabbat lunch (cooks and admins only).
 export default function NewEventPage() {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-3xl p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-3xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
       <NewEvent />
     </Suspense>
   );
