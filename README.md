@@ -14,6 +14,7 @@ Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CS
    - `supabase/migrations/20261215000000_initial_schema.sql` (all tables and security rules)
    - `supabase/migrations/20261215010000_lessons_from_past_plans.sql` (additions from past planning sheets)
    - `supabase/migrations/20261215020000_lock_down_helper_functions.sql` (security hardening)
+   - `supabase/migrations/20261216100000_grant_signed_in_access.sql` (lets signed-in users reach the tables; RLS still filters rows)
    - `supabase/seed.sql` (the 4 pilot JSocs and starter ingredients)
    - `supabase/seed_leeds_recipes.sql` (21 Leeds JSoc recipes, stored per person)
 4. In Supabase, open **Authentication > URL Configuration** and add
@@ -51,7 +52,9 @@ The helper functions `is_member`, `can_edit`, `is_jsoc_admin` and `is_ujs_admin`
 Supabase, so every query runs *as that user* and RLS filters the results.
 See `src/app/dashboard/page.tsx` for the simplest example.
 
-**How sign-in works.** `src/app/login` offers Google or an emailed one-time link.
+**How sign-in works.** `src/app/login` offers Google, email + password, or an emailed one-time link.
+Anyone can set or change a password at `/account/password` (linked from the dashboard), and
+`/login/forgot` emails a reset link that signs you in and opens that page.
 Supabase sends the user back to `src/app/auth/callback/route.ts`, which turns the one-time code
 into a session cookie. `src/proxy.ts` runs before every request, keeps that session fresh,
 and sends signed-out users to `/login`. A database trigger creates a `profile` row on first sign-in.
