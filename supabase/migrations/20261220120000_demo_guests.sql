@@ -39,25 +39,18 @@ language sql stable security definer set search_path = public as $$
 $$;
 
 -- 3. Recipes: cooks add recipes to their JSoc; guests change only their own.
-drop policy "cooks write recipes" on recipe;
-create policy "cooks add recipes" on recipe for insert to authenticated
-  with check (can_edit(owner_jsoc_id) and (not is_guest() or created_by = auth.uid()));
-create policy "cooks edit recipes" on recipe for update to authenticated
+alter policy "cooks write recipes" on recipe
   using (can_edit(owner_jsoc_id) and (not is_guest() or created_by = auth.uid()))
   with check (can_edit(owner_jsoc_id) and (not is_guest() or created_by = auth.uid()));
-create policy "cooks delete recipes" on recipe for delete to authenticated
-  using (can_edit(owner_jsoc_id) and (not is_guest() or created_by = auth.uid()));
 
 -- Ingredient lines and method steps follow their recipe.
-drop policy "cooks write recipe lines" on recipe_ingredient;
-create policy "cooks write recipe lines" on recipe_ingredient for all to authenticated
+alter policy "cooks write recipe lines" on recipe_ingredient
   using (exists (select 1 from recipe r where r.id = recipe_id and can_edit(r.owner_jsoc_id)
                  and (not is_guest() or r.created_by = auth.uid())))
   with check (exists (select 1 from recipe r where r.id = recipe_id and can_edit(r.owner_jsoc_id)
                       and (not is_guest() or r.created_by = auth.uid())));
 
-drop policy "cooks write recipe steps" on recipe_step;
-create policy "cooks write recipe steps" on recipe_step for all to authenticated
+alter policy "cooks write recipe steps" on recipe_step
   using (exists (select 1 from recipe r where r.id = recipe_id and can_edit(r.owner_jsoc_id)
                  and (not is_guest() or r.created_by = auth.uid())))
   with check (exists (select 1 from recipe r where r.id = recipe_id and can_edit(r.owner_jsoc_id)
