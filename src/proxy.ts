@@ -1,5 +1,6 @@
 // Runs before every page request. It keeps the login session fresh and
-// sends signed-out visitors to /login for any page except the public ones.
+// sends signed-out visitors to the landing page (pick your JSoc) for any page
+// except the public ones.
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -35,7 +36,8 @@ export async function proxy(request: NextRequest) {
   const isPublic = PUBLIC_PATHS.some((p) => path === p || path.startsWith(`${p}/`));
   if (!user && !isPublic) {
     const url = request.nextUrl.clone();
-    url.pathname = "/login";
+    url.pathname = "/";
+    url.search = "";
     return NextResponse.redirect(url);
   }
 

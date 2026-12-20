@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { canEdit, getUserAndJsocs } from "@/lib/data";
+import { canEditRecipe, getUserAndJsocs } from "@/lib/data";
 import { AllergenList, CourseTag, DietTags, KashrutTag, SharedTag } from "@/components/Tags";
 import { DEFAULT_HEADCOUNT, formatMinutes, type Kashrut } from "@/lib/recipes";
 import { Scaler, type Line } from "./Scaler";
@@ -22,13 +22,13 @@ async function Recipe({ params }: { params: PageProps<"/recipes/[id]">["params"]
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ jsocs }, { data: r }] = await Promise.all([
+  const [me, { data: r }] = await Promise.all([
     getUserAndJsocs(supabase),
     supabase
       .from("recipe")
       .select(
         `id, title, course, servings, method, prep_minutes, cook_minutes, rest_minutes, kashrut, allergens,
-         is_vegetarian, is_vegan, is_shared, owner_jsoc_id, updated_at,
+         is_vegetarian, is_vegan, is_shared, owner_jsoc_id, created_by, updated_at,
          jsoc:owner_jsoc_id ( name, typical_attendance ),
          copied_from:copied_from_id ( id, title, jsoc:owner_jsoc_id ( name ) ),
          recipe_ingredient ( id, quantity, unit, note, position, to_taste,
@@ -39,6 +39,7 @@ async function Recipe({ params }: { params: PageProps<"/recipes/[id]">["params"]
       .maybeSingle(),
   ]);
   if (!r) notFound();
+  const { jsocs } = me;
 
   const owner = r.jsoc as unknown as { name: string; typical_attendance: number | null };
   const copiedFrom = r.copied_from as unknown as {
@@ -47,7 +48,7 @@ async function Recipe({ params }: { params: PageProps<"/recipes/[id]">["params"]
     jsoc: { name: string } | null;
   } | null;
   const isOurs = jsocs.some((j) => j.id === r.owner_jsoc_id);
-  const editable = canEdit(jsocs, r.owner_jsoc_id);
+  const editable = canEditRecipe(me, r);
   const copyTargets = jsocs.filter((j) => j.role !== "viewer" && j.id !== r.owner_jsoc_id);
 
   const lines: Line[] = (

@@ -2,7 +2,7 @@
 
 A web app for JSoc committee cooks to plan Friday night dinners and Shabbat lunches:
 menus from their own and shared recipes, shopping lists sized to attendance and budget,
-and an optional cooking schedule. Pilot: Leeds, Cambridge, Birmingham and Warwick JSocs.
+and an optional cooking schedule. Pilot: Leeds, Cambridge, Birmingham and Warwick JSocs; York, Bristol and Sheffield join for the demo.
 
 Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CSS.
 
@@ -19,12 +19,15 @@ Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CS
    - `supabase/migrations/20261216140000_events_and_price_book.sql` (event location and kashrut, item weights for costing)
    - `supabase/migrations/20261216160000_diets_extras_shopping.sql` (meal extras, shopping list changes, ticking)
    - `supabase/migrations/20261217120000_cooking_schedule.sql` (cooking days, schedule tasks, helpers, copying plans)
-   - `supabase/seed.sql` (the 4 pilot JSocs and starter ingredients)
+   - `supabase/migrations/20261220120000_demo_guests.sql` (no-login demo guests, admins can do everything)
+   - `supabase/seed.sql` (the 7 JSocs and starter ingredients)
    - `supabase/seed_leeds_recipes.sql` (21 Leeds JSoc recipes, stored per person)
    - `supabase/seed_leeds_jsoc_recipes.sql` (19 more Leeds recipes from past FND and Shabbat lunch sheets)
    - `supabase/seed_price_book.sql` (a UJS-wide starting price for every ingredient)
    - `supabase/seed_extras_and_shops.sql` (supermarkets, Leeds' butcher and bakery, default extras)
-4. In Supabase, open **Authentication > URL Configuration** and add
+4. For the no-login demo, switch on **Allow anonymous sign-ins** under
+   **Authentication > Sign In / Providers**.
+   In Supabase, open **Authentication > URL Configuration** and add
    `http://localhost:3000/auth/callback` as a redirect URL.
    For Google sign-in, also enable the Google provider under **Authentication > Providers**.
 5. Copy `.env.example` to `.env.local` and paste your project URL and anon key
@@ -59,12 +62,20 @@ The helper functions `is_member`, `can_edit`, `is_jsoc_admin` and `is_ujs_admin`
 Supabase, so every query runs *as that user* and RLS filters the results.
 See `src/app/dashboard/page.tsx` for the simplest example.
 
+**The no-login demo.** The landing page (`src/app/page.tsx`) lists every JSoc. Picking one
+runs `enterDemo` in `src/app/demo.ts`, which signs the visitor in with an anonymous Supabase
+account (no email or password) and calls `join_demo_jsoc`, making them a cook of that JSoc.
+Guests can do everything a cook can, except edit or delete recipes they didn't add: the
+recipe rules check `is_guest()` and `created_by`. "Switch JSoc" in the top bar goes back to the
+picker and keeps the same account, so their recipes stay theirs. UJS admins
+(`profile.is_ujs_admin`) sign in at `/login` and can do everything in every JSoc.
+
 **How sign-in works.** `src/app/login` offers Google, email + password, or an emailed one-time link.
 Anyone can set or change a password at `/account/password` (linked from the dashboard), and
 `/login/forgot` emails a reset link that signs you in and opens that page.
 Supabase sends the user back to `src/app/auth/callback/route.ts`, which turns the one-time code
 into a session cookie. `src/proxy.ts` runs before every request, keeps that session fresh,
-and sends signed-out users to `/login`. A database trigger creates a `profile` row on first sign-in.
+and sends signed-out users to the JSoc picker at `/`. A database trigger creates a `profile` row on first sign-in.
 
 ## Project layout
 

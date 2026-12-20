@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { signOut } from "@/app/login/actions";
+import { createClient } from "@/lib/supabase/server";
 
 const LINKS = [
   { href: "/dashboard", label: "Home" },
@@ -29,14 +31,38 @@ export function AppHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-4 text-sm">
-          <Link href="/account/password" className="whitespace-nowrap text-gray-600 hover:underline">
-            Set password
-          </Link>
-          <form action={signOut}>
-            <button className="whitespace-nowrap text-gray-600 hover:underline">Sign out</button>
-          </form>
+          <Suspense>
+            <AccountLinks />
+          </Suspense>
         </div>
       </div>
     </header>
+  );
+}
+
+// Demo guests have no password and signing out would lose the recipes they
+// added, so they get "Switch JSoc" instead. Signed-in accounts keep the old links.
+async function AccountLinks() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  if (user?.is_anonymous) {
+    return (
+      <Link href="/" className="whitespace-nowrap text-gray-600 hover:underline">
+        Switch JSoc
+      </Link>
+    );
+  }
+  return (
+    <>
+      <Link href="/account/password" className="whitespace-nowrap text-gray-600 hover:underline">
+        Set password
+      </Link>
+      <form action={signOut}>
+        <button className="whitespace-nowrap text-gray-600 hover:underline">Sign out</button>
+      </form>
+    </>
   );
 }

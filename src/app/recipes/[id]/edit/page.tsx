@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
-import { canEdit, getIngredients, getUserAndJsocs } from "@/lib/data";
+import { canEditRecipe, getIngredients, getUserAndJsocs } from "@/lib/data";
 import type { Course, Kashrut } from "@/lib/recipes";
 import { RecipeForm } from "../../RecipeForm";
 
-// Edit a recipe. Only cooks and admins of the recipe's own JSoc get here.
+// Edit a recipe. Only cooks and admins of the recipe's own JSoc get here,
+// and demo guests only for recipes they added.
 export default function EditRecipePage({ params }: PageProps<"/recipes/[id]/edit">) {
   return (
     <Suspense fallback={<main className="mx-auto w-full max-w-4xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
@@ -20,13 +21,13 @@ async function EditRecipe({ params }: { params: PageProps<"/recipes/[id]/edit">[
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
 
   const supabase = await createClient();
-  const [{ jsocs }, ingredients, { data: r }] = await Promise.all([
+  const [me, ingredients, { data: r }] = await Promise.all([
     getUserAndJsocs(supabase),
     getIngredients(supabase),
     supabase
       .from("recipe")
       .select(
-        `id, owner_jsoc_id, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan, is_shared,
+        `id, owner_jsoc_id, created_by, title, course, servings, kashrut, allergens, is_vegetarian, is_vegan, is_shared,
          prep_minutes, cook_minutes, rest_minutes,
          recipe_ingredient ( quantity, unit, note, position, to_taste, ingredient:ingredient_id ( name ) ),
          recipe_step ( position, instruction )`,
@@ -42,13 +43,14 @@ async function EditRecipe({ params }: { params: PageProps<"/recipes/[id]/edit">[
     </Link>
   );
 
-  if (!canEdit(jsocs, r.owner_jsoc_id)) {
+  if (!canEditRecipe(me, r)) {
     return (
       <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
         {back}
         <p className="mt-4 text-gray-600">
-          Only cooks and admins of the JSoc that owns this recipe can edit it. You can copy it to
-          your own JSoc instead.
+          {me.isGuest
+            ? "In the demo you can only edit or delete recipes you added yourself."
+            : "Only cooks and admins of the JSoc that owns this recipe can edit it. You can copy it to your own JSoc instead."}
         </p>
       </main>
     );
