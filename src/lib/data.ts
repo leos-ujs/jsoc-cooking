@@ -16,8 +16,8 @@ export async function getUserAndJsocs(supabase: SupabaseClient) {
   } = await supabase.auth.getUser();
   if (!user) return { user: null, jsocs: [] as MyJsoc[], isGuest: false, isAdmin: false };
 
-  // Demo guests sign in anonymously after picking a JSoc (see src/app/demo.ts).
-  const isGuest = user.is_anonymous === true;
+  // Demo guests sign in with just a JSoc and an email (see src/app/demo.ts).
+  const isGuest = user.app_metadata?.demo === true;
   const { data: profile } = await supabase
     .from("profile")
     .select("is_ujs_admin")

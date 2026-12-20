@@ -3,8 +3,8 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { enterDemo } from "./demo";
 
-// Landing page and demo entrance: pick your JSoc and go straight in, no login.
-// Admins sign in with their account from the link at the bottom.
+// Landing page and demo entrance: type your email, pick your JSoc, and you're in.
+// No password. Admins sign in with their account from the link at the bottom.
 type Params = Promise<{ error?: string }>;
 
 export default function Home({ searchParams }: { searchParams: Params }) {
@@ -41,6 +41,8 @@ async function JsocPicker({ searchParams }: { searchParams: Params }) {
     supabase.from("jsoc").select("id, name, city").order("name"),
   ]);
 
+  const isGuest = user?.app_metadata?.demo === true;
+
   return (
     <section className="flex flex-col gap-3">
       {error && <p className="rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
@@ -52,25 +54,46 @@ async function JsocPicker({ searchParams }: { searchParams: Params }) {
           Carry on where you left off →
         </Link>
       )}
-      <h2 className="text-lg font-semibold">
-        {user?.is_anonymous ? "Or switch JSoc" : "Which JSoc are you?"}
-      </h2>
-      <form action={enterDemo} className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {(jsocs ?? []).map((j) => (
-          <button
-            key={j.id}
-            name="jsocId"
-            value={j.id}
-            className="rounded-lg border border-gray-200 bg-white p-4 text-left shadow-sm transition hover:border-blue-400 hover:shadow"
-          >
-            <span className="block font-medium">{j.name}</span>
-            {j.city && <span className="text-sm text-gray-600">{j.city}</span>}
-          </button>
-        ))}
-      </form>
-      <p className="text-sm text-gray-600">
-        No account needed. You can add recipes, and edit or delete the ones you add.
-      </p>
+      {user && !isGuest ? null : (
+        <form action={enterDemo} className="flex flex-col gap-3">
+          {!isGuest && (
+            <>
+              <label htmlFor="email" className="text-lg font-semibold">
+                Your email
+              </label>
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="you@university.ac.uk"
+                className="rounded-md border px-3 py-2"
+              />
+            </>
+          )}
+          <h2 className="text-lg font-semibold">
+            {isGuest ? "Or switch JSoc" : "Which JSoc are you?"}
+          </h2>
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {(jsocs ?? []).map((j) => (
+              <button
+                key={j.id}
+                name="jsocId"
+                value={j.id}
+                className="rounded-lg border border-gray-200 bg-white p-4 text-left shadow-sm transition hover:border-blue-400 hover:shadow"
+              >
+                <span className="block font-medium">{j.name}</span>
+                {j.city && <span className="text-sm text-gray-600">{j.city}</span>}
+              </button>
+            ))}
+          </div>
+          <p className="text-sm text-gray-600">
+            No password needed. Use the same email next time to get back to your recipes. You can
+            add recipes, and edit or delete the ones you added.
+          </p>
+        </form>
+      )}
     </section>
   );
 }

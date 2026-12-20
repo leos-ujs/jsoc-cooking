@@ -25,13 +25,12 @@ Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CS
    - `supabase/seed_leeds_jsoc_recipes.sql` (19 more Leeds recipes from past FND and Shabbat lunch sheets)
    - `supabase/seed_price_book.sql` (a UJS-wide starting price for every ingredient)
    - `supabase/seed_extras_and_shops.sql` (supermarkets, Leeds' butcher and bakery, default extras)
-4. For the no-login demo, switch on **Allow anonymous sign-ins** under
-   **Authentication > Sign In / Providers**.
-   In Supabase, open **Authentication > URL Configuration** and add
+4. In Supabase, open **Authentication > URL Configuration** and add
    `http://localhost:3000/auth/callback` as a redirect URL.
    For Google sign-in, also enable the Google provider under **Authentication > Providers**.
-5. Copy `.env.example` to `.env.local` and paste your project URL and anon key
-   from **Project Settings > API**.
+5. Copy `.env.example` to `.env.local` and paste your project URL, anon key and service role
+   key from **Project Settings > API**. The service role key is only used on the server, to
+   create demo accounts; on Vercel add it as `SUPABASE_SERVICE_ROLE_KEY`.
 6. `npm install`, then `npm run dev`, and open http://localhost:3000.
 7. After signing in once, give yourself access in the SQL Editor:
    ```sql
@@ -62,13 +61,16 @@ The helper functions `is_member`, `can_edit`, `is_jsoc_admin` and `is_ujs_admin`
 Supabase, so every query runs *as that user* and RLS filters the results.
 See `src/app/dashboard/page.tsx` for the simplest example.
 
-**The no-login demo.** The landing page (`src/app/page.tsx`) lists every JSoc. Picking one
-runs `enterDemo` in `src/app/demo.ts`, which signs the visitor in with an anonymous Supabase
-account (no email or password) and calls `join_demo_jsoc`, making them a cook of that JSoc.
-Guests can do everything a cook can, except edit or delete recipes they didn't add: the
-recipe rules check `is_guest()` and `created_by`. "Switch JSoc" in the top bar goes back to the
-picker and keeps the same account, so their recipes stay theirs. UJS admins
-(`profile.is_ujs_admin`) sign in at `/login` and can do everything in every JSoc.
+**The demo sign-in.** The landing page (`src/app/page.tsx`) asks for an email and lists every
+JSoc. Picking one runs `enterDemo` in `src/app/demo.ts`: it signs in to (or creates) a demo
+account for that email, whose password is worked out on the server from the email and the
+service role key, so nobody types or sets one. Demo accounts carry `app_metadata.demo`, and
+`join_demo_jsoc` makes them a cook of the JSoc picked. Guests can do everything a cook can,
+except edit or delete recipes they didn't add: the recipe rules check `is_guest()` and
+`created_by`. The same email on any device gets the same account back. There's no email
+check, so anyone who knows a guest's email can sign in as them; full accounts (like UJS
+admins) can't be reached this way and sign in at `/login`, where admins
+(`profile.is_ujs_admin`) can do everything in every JSoc.
 
 **How sign-in works.** `src/app/login` offers Google, email + password, or an emailed one-time link.
 Anyone can set or change a password at `/account/password` (linked from the dashboard), and

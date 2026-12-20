@@ -73,8 +73,8 @@ async function Dashboard() {
       )}
       {isGuest && jsocs.length > 0 && (
         <p className="mt-3 text-sm text-gray-600">
-          You&apos;re trying the demo without an account. You can add recipes, and edit or delete
-          the ones you added.{" "}
+          You&apos;re signed in to the demo as {user?.email}. You can add recipes, and edit or
+          delete the ones you added.{" "}
           <Link href="/" className="text-blue-700 hover:underline">
             Switch JSoc
           </Link>

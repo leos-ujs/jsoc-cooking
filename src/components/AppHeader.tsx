@@ -40,26 +40,24 @@ export function AppHeader() {
   );
 }
 
-// Demo guests have no password and signing out would lose the recipes they
-// added, so they get "Switch JSoc" instead. Signed-in accounts keep the old links.
+// Demo guests have no password, so they get "Switch JSoc" instead of "Set password".
 async function AccountLinks() {
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
 
-  if (user?.is_anonymous) {
-    return (
-      <Link href="/" className="whitespace-nowrap text-gray-600 hover:underline">
-        Switch JSoc
-      </Link>
-    );
-  }
   return (
     <>
-      <Link href="/account/password" className="whitespace-nowrap text-gray-600 hover:underline">
-        Set password
-      </Link>
+      {user?.app_metadata?.demo ? (
+        <Link href="/" className="whitespace-nowrap text-gray-600 hover:underline">
+          Switch JSoc
+        </Link>
+      ) : (
+        <Link href="/account/password" className="whitespace-nowrap text-gray-600 hover:underline">
+          Set password
+        </Link>
+      )}
       <form action={signOut}>
         <button className="whitespace-nowrap text-gray-600 hover:underline">Sign out</button>
       </form>
