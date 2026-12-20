@@ -149,6 +149,20 @@ shopping list.
   In the database a price with `jsoc_id` empty is the UJS estimate; one with a `jsoc_id` belongs
   to that JSoc, and the security rules only let its cooks change it.
 
+## Install it on a phone
+
+The site is an installable web app, so there's no App Store step.
+
+- **iPhone:** open the site in Safari, tap Share, then **Add to Home Screen**.
+- **Android:** open it in Chrome, tap the ⋮ menu, then **Install app** (or Add to Home screen).
+
+It then opens full screen with its own icon. In the home-screen app on iPhone, sign in with a
+password: email sign-in links open in Safari, which keeps its login separate from the app.
+
+The pieces: `src/app/manifest.ts` (name, colours, icons), `public/icons/` and
+`src/app/apple-icon.png`, and `public/sw.js`, a small offline helper that shows
+`public/offline.html` when there's no signal. Pages always load fresh from the network.
+
 ## Roadmap
 
 Done: schema, security rules, sign-in, dashboard (week 1); recipe book (week 2);

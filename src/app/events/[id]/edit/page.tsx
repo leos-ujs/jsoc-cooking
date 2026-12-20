@@ -10,7 +10,7 @@ import { EventForm } from "../../EventForm";
 // Change an event's date, numbers, kashrut or location.
 export default function EditEventPage({ params, searchParams }: PageProps<"/events/[id]/edit">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-3xl p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-3xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
       <EditEvent params={params} searchParams={searchParams} />
     </Suspense>
   );

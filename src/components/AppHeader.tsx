@@ -1,34 +1,39 @@
 import Link from "next/link";
 import { signOut } from "@/app/login/actions";
 
-// The bar across the top of every signed-in page.
+const LINKS = [
+  { href: "/dashboard", label: "Home" },
+  { href: "/events", label: "Events" },
+  { href: "/recipes", label: "Recipes" },
+  { href: "/prices", label: "Prices" },
+];
+
+// The bar across the top of every signed-in page. On phones the links sit on
+// their own row under the app name, so nothing gets squashed.
 export function AppHeader() {
   return (
-    <header className="border-b bg-white print:hidden">
-      <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-3 sm:px-6">
-        <Link href="/dashboard" className="font-semibold text-gray-900">
+    <header className="border-b border-gray-200 bg-white print:hidden">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 px-4 pt-3 sm:flex-nowrap sm:py-3 sm:px-6">
+        <Link href="/dashboard" className="whitespace-nowrap font-semibold text-gray-900">
           JSoc Cooking
         </Link>
-        <nav className="flex gap-3 text-sm sm:gap-4">
-          <Link href="/dashboard" className="text-gray-600 hover:text-gray-900">
-            Home
-          </Link>
-          <Link href="/events" className="text-gray-600 hover:text-gray-900">
-            Events
-          </Link>
-          <Link href="/recipes" className="text-gray-600 hover:text-gray-900">
-            Recipes
-          </Link>
-          <Link href="/prices" className="text-gray-600 hover:text-gray-900">
-            Prices
-          </Link>
+        <nav className="order-last -mx-2 flex w-full text-sm sm:order-none sm:mx-0 sm:w-auto sm:gap-4">
+          {LINKS.map((l) => (
+            <Link
+              key={l.href}
+              href={l.href}
+              className="flex-1 px-2 py-2.5 text-center text-gray-600 hover:text-gray-900 sm:flex-none sm:p-0 sm:text-left"
+            >
+              {l.label}
+            </Link>
+          ))}
         </nav>
         <div className="ml-auto flex items-center gap-4 text-sm">
-          <Link href="/account/password" className="hidden text-gray-600 hover:underline sm:inline">
+          <Link href="/account/password" className="whitespace-nowrap text-gray-600 hover:underline">
             Set password
           </Link>
           <form action={signOut}>
-            <button className="text-gray-600 hover:underline">Sign out</button>
+            <button className="whitespace-nowrap text-gray-600 hover:underline">Sign out</button>
           </form>
         </div>
       </div>

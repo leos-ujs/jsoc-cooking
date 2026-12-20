@@ -19,7 +19,7 @@ import { KashrutTag } from "@/components/Tags";
 // All events for your JSocs, upcoming first, each with its estimated cost per head.
 export default function EventsPage() {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-5xl p-6 text-gray-600">Loading events…</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-5xl px-4 py-6 sm:p-6 text-gray-600">Loading events…</main>}>
       <Events />
     </Suspense>
   );

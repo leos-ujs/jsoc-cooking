@@ -11,7 +11,7 @@ import { CopyPlanForm } from "./CopyPlanForm";
 // cooking schedule) to a new date.
 export default function CopyEventPage({ params }: PageProps<"/events/[id]/copy">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-3xl p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-3xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
       <CopyEvent params={params} />
     </Suspense>
   );

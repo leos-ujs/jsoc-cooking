@@ -20,7 +20,7 @@ import { MenuPlanner, type Extra, type MenuItem } from "./MenuPlanner";
 // One event: its details, and the menu planner with live cost per head.
 export default function EventPage({ params }: PageProps<"/events/[id]">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-6xl p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
       <Event params={params} />
     </Suspense>
   );

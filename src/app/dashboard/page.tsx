@@ -10,7 +10,7 @@ export default function DashboardPage() {
   return (
     <div className="flex min-h-screen flex-col bg-gray-50 text-gray-900">
       <AppHeader />
-      <Suspense fallback={<main className="p-8 text-gray-600">Loading…</main>}>
+      <Suspense fallback={<main className="p-4 text-gray-600 sm:p-8">Loading…</main>}>
         <Dashboard />
       </Suspense>
     </div>
@@ -30,7 +30,7 @@ async function Dashboard() {
     .eq("user_id", user!.id);
 
   return (
-    <main className="mx-auto max-w-3xl p-8">
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:p-8">
       <Link
         href="/events"
         className="mb-4 block rounded-lg border border-gray-200 bg-white p-5 shadow-sm transition hover:border-blue-400 hover:shadow"
