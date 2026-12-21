@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { enterDemo } from "./demo";
 
-// Landing page and demo entrance: type your email, pick your JSoc, and you're in.
+// Landing page and demo entrance: pick your JSoc, type your email, and you're in.
 // No password. Admins sign in with their account from the link at the bottom.
 type Params = Promise<{ error?: string }>;
 
@@ -54,27 +54,10 @@ async function JsocPicker({ searchParams }: { searchParams: Params }) {
           Carry on where you left off →
         </Link>
       )}
-      {user && !isGuest ? null : (
+      {isGuest && (
+        // Already in the demo: one tap switches JSoc.
         <form action={enterDemo} className="flex flex-col gap-3">
-          {!isGuest && (
-            <>
-              <label htmlFor="email" className="text-lg font-semibold">
-                Your email
-              </label>
-              <input
-                id="email"
-                name="email"
-                type="email"
-                required
-                autoComplete="email"
-                placeholder="you@university.ac.uk"
-                className="rounded-md border px-3 py-2"
-              />
-            </>
-          )}
-          <h2 className="text-lg font-semibold">
-            {isGuest ? "Or switch JSoc" : "Which JSoc are you?"}
-          </h2>
+          <h2 className="text-lg font-semibold">Or switch JSoc</h2>
           <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {(jsocs ?? []).map((j) => (
               <button
@@ -88,6 +71,41 @@ async function JsocPicker({ searchParams }: { searchParams: Params }) {
               </button>
             ))}
           </div>
+        </form>
+      )}
+      {!user && (
+        // New visitors: choose a JSoc, type an email, press Start.
+        <form action={enterDemo} className="flex flex-col gap-3">
+          <fieldset className="flex flex-col gap-3">
+            <legend className="mb-3 text-lg font-semibold">1. Which JSoc are you?</legend>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {(jsocs ?? []).map((j) => (
+                <label
+                  key={j.id}
+                  className="cursor-pointer rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition hover:border-blue-400 has-[:checked]:border-blue-600 has-[:checked]:bg-blue-50 has-[:checked]:ring-2 has-[:checked]:ring-blue-600"
+                >
+                  <input type="radio" name="jsocId" value={j.id} required className="sr-only" />
+                  <span className="block font-medium">{j.name}</span>
+                  {j.city && <span className="text-sm text-gray-600">{j.city}</span>}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <label htmlFor="email" className="mt-2 text-lg font-semibold">
+            2. Your email
+          </label>
+          <input
+            id="email"
+            name="email"
+            type="email"
+            required
+            autoComplete="email"
+            placeholder="you@university.ac.uk"
+            className="rounded-md border px-3 py-2"
+          />
+          <button className="w-fit rounded-md bg-blue-700 px-5 py-2.5 font-medium text-white hover:bg-blue-800">
+            Start
+          </button>
           <p className="text-sm text-gray-600">
             No password needed. Use the same email next time to get back to your recipes. You can
             add recipes, and edit or delete the ones you added.
