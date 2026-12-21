@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+import { getUserAndJsocs } from "@/lib/data";
 import { AppHeader } from "@/components/AppHeader";
 
 // The signed-in home page: which JSocs you belong to, and a way into the recipe book.
@@ -19,15 +20,8 @@ export default function DashboardPage() {
 
 async function Dashboard() {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  // Row-level security means this only returns the user's own memberships.
-  const { data: memberships } = await supabase
-    .from("membership")
-    .select("role, jsoc:jsoc_id ( id, name, city )")
-    .eq("user_id", user!.id);
+  // Your memberships (or, for UJS admins, every JSoc).
+  const { user, jsocs, isGuest, isAdmin } = await getUserAndJsocs(supabase);
 
   return (
     <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:p-8">
@@ -51,25 +45,39 @@ async function Dashboard() {
         </p>
       </Link>
 
-      <h1 className="mt-8 text-xl font-semibold">Your JSocs</h1>
-      {memberships && memberships.length > 0 ? (
+      <h1 className="mt-8 text-xl font-semibold">
+        {isGuest ? "Your JSoc" : isAdmin ? "All JSocs (you're a UJS admin)" : "Your JSocs"}
+      </h1>
+      {jsocs.length > 0 ? (
         <ul className="mt-3 divide-y rounded-md border bg-white">
-          {memberships.map((m) => {
-            const jsoc = m.jsoc as unknown as { id: string; name: string; city: string | null };
-            return (
-              <li key={jsoc.id} className="flex justify-between p-4">
-                <span className="font-medium">{jsoc.name}</span>
-                <span className="text-sm text-gray-600">
-                  {jsoc.city} · {m.role}
-                </span>
-              </li>
-            );
-          })}
+          {jsocs.map((j) => (
+            <li key={j.id} className="flex justify-between p-4">
+              <span className="font-medium">{j.name}</span>
+              <span className="text-sm text-gray-600">{isGuest ? "demo" : j.role}</span>
+            </li>
+          ))}
         </ul>
+      ) : isGuest ? (
+        <p className="mt-6 text-gray-600">
+          You haven&apos;t picked a JSoc yet.{" "}
+          <Link href="/" className="text-blue-700 hover:underline">
+            Pick one
+          </Link>
+          .
+        </p>
       ) : (
         <p className="mt-6 text-gray-600">
           You are signed in as {user?.email} but not yet part of a JSoc. Ask UJS or your JSoc
           admin to add you.
+        </p>
+      )}
+      {isGuest && jsocs.length > 0 && (
+        <p className="mt-3 text-sm text-gray-600">
+          You&apos;re signed in to the demo as {user?.email}. You can add recipes, and edit or
+          delete the ones you added.{" "}
+          <Link href="/" className="text-blue-700 hover:underline">
+            Switch JSoc
+          </Link>
         </p>
       )}
     </main>

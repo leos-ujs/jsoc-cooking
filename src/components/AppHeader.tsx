@@ -1,5 +1,7 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { signOut } from "@/app/login/actions";
+import { createClient } from "@/lib/supabase/server";
 
 const LINKS = [
   { href: "/dashboard", label: "Home" },
@@ -29,14 +31,36 @@ export function AppHeader() {
           ))}
         </nav>
         <div className="ml-auto flex items-center gap-4 text-sm">
-          <Link href="/account/password" className="whitespace-nowrap text-gray-600 hover:underline">
-            Set password
-          </Link>
-          <form action={signOut}>
-            <button className="whitespace-nowrap text-gray-600 hover:underline">Sign out</button>
-          </form>
+          <Suspense>
+            <AccountLinks />
+          </Suspense>
         </div>
       </div>
     </header>
+  );
+}
+
+// Demo guests have no password, so they get "Switch JSoc" instead of "Set password".
+async function AccountLinks() {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+
+  return (
+    <>
+      {user?.app_metadata?.demo ? (
+        <Link href="/" className="whitespace-nowrap text-gray-600 hover:underline">
+          Switch JSoc
+        </Link>
+      ) : (
+        <Link href="/account/password" className="whitespace-nowrap text-gray-600 hover:underline">
+          Set password
+        </Link>
+      )}
+      <form action={signOut}>
+        <button className="whitespace-nowrap text-gray-600 hover:underline">Sign out</button>
+      </form>
+    </>
   );
 }

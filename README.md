@@ -2,7 +2,7 @@
 
 A web app for JSoc committee cooks to plan Friday night dinners and Shabbat lunches:
 menus from their own and shared recipes, shopping lists sized to attendance and budget,
-and an optional cooking schedule. Pilot: Leeds, Cambridge, Birmingham and Warwick JSocs.
+and an optional cooking schedule. Pilot: Leeds, Cambridge, Birmingham and Warwick JSocs; York, Bristol and Sheffield join for the demo.
 
 Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CSS.
 
@@ -19,7 +19,8 @@ Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CS
    - `supabase/migrations/20261216140000_events_and_price_book.sql` (event location and kashrut, item weights for costing)
    - `supabase/migrations/20261216160000_diets_extras_shopping.sql` (meal extras, shopping list changes, ticking)
    - `supabase/migrations/20261217120000_cooking_schedule.sql` (cooking days, schedule tasks, helpers, copying plans)
-   - `supabase/seed.sql` (the 4 pilot JSocs and starter ingredients)
+   - `supabase/migrations/20261220120000_demo_guests.sql` (no-login demo guests, admins can do everything)
+   - `supabase/seed.sql` (the 7 JSocs and starter ingredients)
    - `supabase/seed_leeds_recipes.sql` (21 Leeds JSoc recipes, stored per person)
    - `supabase/seed_leeds_jsoc_recipes.sql` (19 more Leeds recipes from past FND and Shabbat lunch sheets)
    - `supabase/seed_price_book.sql` (a UJS-wide starting price for every ingredient)
@@ -27,8 +28,9 @@ Stack: Next.js (TypeScript) on Vercel, Supabase (PostgreSQL + Auth), Tailwind CS
 4. In Supabase, open **Authentication > URL Configuration** and add
    `http://localhost:3000/auth/callback` as a redirect URL.
    For Google sign-in, also enable the Google provider under **Authentication > Providers**.
-5. Copy `.env.example` to `.env.local` and paste your project URL and anon key
-   from **Project Settings > API**.
+5. Copy `.env.example` to `.env.local` and paste your project URL, anon key and service role
+   key from **Project Settings > API**. The service role key is only used on the server, to
+   create demo accounts; on Vercel add it as `SUPABASE_SERVICE_ROLE_KEY`.
 6. `npm install`, then `npm run dev`, and open http://localhost:3000.
 7. After signing in once, give yourself access in the SQL Editor:
    ```sql
@@ -59,12 +61,23 @@ The helper functions `is_member`, `can_edit`, `is_jsoc_admin` and `is_ujs_admin`
 Supabase, so every query runs *as that user* and RLS filters the results.
 See `src/app/dashboard/page.tsx` for the simplest example.
 
+**The demo sign-in.** The landing page (`src/app/page.tsx`) asks for an email and lists every
+JSoc. Picking one runs `enterDemo` in `src/app/demo.ts`: it signs in to (or creates) a demo
+account for that email, whose password is worked out on the server from the email and the
+service role key, so nobody types or sets one. Demo accounts carry `app_metadata.demo`, and
+`join_demo_jsoc` makes them a cook of the JSoc picked. Guests can do everything a cook can,
+except edit or delete recipes they didn't add: the recipe rules check `is_guest()` and
+`created_by`. The same email on any device gets the same account back. There's no email
+check, so anyone who knows a guest's email can sign in as them; full accounts (like UJS
+admins) can't be reached this way and sign in at `/login`, where admins
+(`profile.is_ujs_admin`) can do everything in every JSoc.
+
 **How sign-in works.** `src/app/login` offers Google, email + password, or an emailed one-time link.
 Anyone can set or change a password at `/account/password` (linked from the dashboard), and
 `/login/forgot` emails a reset link that signs you in and opens that page.
 Supabase sends the user back to `src/app/auth/callback/route.ts`, which turns the one-time code
 into a session cookie. `src/proxy.ts` runs before every request, keeps that session fresh,
-and sends signed-out users to `/login`. A database trigger creates a `profile` row on first sign-in.
+and sends signed-out users to the JSoc picker at `/`. A database trigger creates a `profile` row on first sign-in.
 
 ## Project layout
 
