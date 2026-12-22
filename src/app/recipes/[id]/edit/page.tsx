@@ -1,6 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Loading } from "@/components/Loading";
+import { BackLink } from "@/components/BackLink";
 import { createClient } from "@/lib/supabase/server";
 import { canEditRecipe, getIngredients, getUserAndJsocs } from "@/lib/data";
 import type { Course, Kashrut } from "@/lib/recipes";
@@ -10,7 +11,7 @@ import { RecipeForm } from "../../RecipeForm";
 // and demo guests only for recipes they added.
 export default function EditRecipePage({ params }: PageProps<"/recipes/[id]/edit">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-4xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<Loading />}>
       <EditRecipe params={params} />
     </Suspense>
   );
@@ -38,14 +39,12 @@ async function EditRecipe({ params }: { params: PageProps<"/recipes/[id]/edit">[
   if (!r) notFound();
 
   const back = (
-    <Link href={`/recipes/${id}`} className="text-sm text-blue-700 hover:underline">
-      ← Back to recipe
-    </Link>
+    <BackLink href={`/recipes/${id}`}>Back to recipe</BackLink>
   );
 
   if (!canEditRecipe(me, r)) {
     return (
-      <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
+      <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
         {back}
         <p className="mt-4 text-gray-600">
           {me.isGuest
@@ -79,9 +78,9 @@ async function EditRecipe({ params }: { params: PageProps<"/recipes/[id]/edit">[
     .map((s) => s.instruction);
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
+    <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
       {back}
-      <h1 className="mb-6 mt-3 text-2xl font-semibold">Edit {r.title}</h1>
+      <h1 className="mb-6 mt-2 text-2xl font-semibold sm:text-3xl">Edit {r.title}</h1>
       <RecipeForm
         ingredients={ingredients}
         jsocs={[]}

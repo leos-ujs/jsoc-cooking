@@ -1,6 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Loading } from "@/components/Loading";
+import { BackLink } from "@/components/BackLink";
 import { createClient } from "@/lib/supabase/server";
 import { canEdit, getUserAndJsocs } from "@/lib/data";
 import { eventTitle, formatEventDate, type EventRow } from "@/lib/events";
@@ -11,7 +12,7 @@ import { CopyPlanForm } from "./CopyPlanForm";
 // cooking schedule) to a new date.
 export default function CopyEventPage({ params }: PageProps<"/events/[id]/copy">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-3xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<Loading />}>
       <CopyEvent params={params} />
     </Suspense>
   );
@@ -39,11 +40,9 @@ async function CopyEvent({ params }: { params: PageProps<"/events/[id]/copy">["p
   const n = (k: keyof typeof e) => (e[k] as { count: number }[])[0]?.count ?? 0;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-      <Link href={`/events/${e.id}`} className="text-sm text-blue-700 hover:underline">
-        ← {eventTitle(e)}
-      </Link>
-      <h1 className="mb-1 mt-3 text-2xl font-semibold">Copy this event plan</h1>
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+      <BackLink href={`/events/${e.id}`}>{eventTitle(e)}</BackLink>
+      <h1 className="mb-1 mt-2 text-2xl font-semibold sm:text-3xl">Copy this event plan</h1>
       <p className="mb-6 text-sm text-gray-600">
         Start a new event from {eventTitle(e)} on {formatEventDate(e.event_date)}. Anything dated (cooking days, to-dos)
         moves with the new date.

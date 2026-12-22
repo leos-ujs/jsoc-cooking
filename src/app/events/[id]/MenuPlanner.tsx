@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
+import { Icon } from "@/components/Icons";
 import { DietTags, KashrutTag } from "@/components/Tags";
 import {
   costLine,
@@ -97,7 +98,12 @@ export function MenuPlanner({
   });
 
   const extraRows = extras.map((x) => {
-    const c = costLine({ ingredientId: x.ingredientId, quantity: x.perPerson, unit: x.unit, toTaste: false }, event.attendance, priceFor, gramsEach);
+    const c = costLine(
+      { ingredientId: x.ingredientId, quantity: x.perPerson, unit: x.unit, toTaste: false },
+      event.attendance,
+      priceFor,
+      gramsEach,
+    );
     return { extra: x, ingredient: ingredientById.get(x.ingredientId), cost: c.cost };
   });
   const extrasTotal = extraRows.reduce((s, r) => s + (r.cost ?? 0), 0);
@@ -106,8 +112,7 @@ export function MenuPlanner({
   const total = foodTotal + extrasTotal;
   const perHead = total / event.attendance;
   const budgetPerHead = event.budget != null ? event.budget / event.attendance : null;
-  const missingLines =
-    dishes.reduce((s, d) => s + d.missing, 0) + extraRows.filter((r) => r.cost == null).length;
+  const missingLines = dishes.reduce((s, d) => s + d.missing, 0) + extraRows.filter((r) => r.cost == null).length;
   const status = menuKashrut(dishes.map((d) => d.recipe.kashrut)).status;
   const clashes = dishes
     .map((d) => ({ title: d.recipe.title, why: kashrutClash(event.kashrut, d.recipe.kashrut) }))
@@ -126,7 +131,7 @@ export function MenuPlanner({
   };
 
   return (
-    <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
+    <div className="mt-5 grid gap-5 lg:grid-cols-[1fr_320px] lg:gap-6">
       {/* Summary first on phones, in a sticky side column on laptops. */}
       <aside className="lg:order-2">
         <div className="space-y-4 lg:sticky lg:top-4">
@@ -141,28 +146,32 @@ export function MenuPlanner({
             missingLines={missingLines}
             dishCount={dishes.length}
           />
-          <KashrutPanel meal={event.kashrut} status={status} clashes={clashes} dishCount={dishes.length} />
-          {(tracks.length > 0 || (event.dietCounts.other ?? []).length > 0) && (
-            <DietPanel coverage={dietCoverage} other={event.dietCounts.other ?? []} dishCount={dishes.length} />
-          )}
+          <ChecksPanel
+            meal={event.kashrut}
+            status={status}
+            clashes={clashes}
+            coverage={dietCoverage}
+            other={event.dietCounts.other ?? []}
+            dishCount={dishes.length}
+          />
           {dishes.length > 0 && (
-            <p className="px-1 text-xs text-gray-500">
-              Costs use your JSoc&apos;s prices where set, otherwise UJS estimates.{" "}
-              <Link href="/prices" className="text-blue-700 hover:underline">
-                Check the price book
+            <p className="hidden px-1 text-xs text-gray-500 lg:block">
+              Costs use your JSoc&apos;s prices where set, otherwise UJS estimates (see the{" "}
+              <Link href="/prices" className="link">
+                price book
               </Link>
-              . The shopping list rounds up to whole packs, so it comes out a little higher.
+              ). The shopping list rounds up to whole packs, so it comes out a little higher.
             </p>
           )}
         </div>
       </aside>
 
       <div className="space-y-5 lg:order-1">
-        {error && <p className="rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
+        {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
         {COURSES.map((c) => {
           const inCourse = dishes.filter((d) => d.course === c.value);
           return (
-            <section key={c.value} className="rounded-lg border border-gray-200 bg-white shadow-sm">
+            <section key={c.value} className="card overflow-hidden">
               <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-3">
                 <h2 className="text-lg font-semibold">{c.label}</h2>
                 {inCourse.length > 0 && (
@@ -172,10 +181,6 @@ export function MenuPlanner({
                 )}
               </div>
 
-              {inCourse.length === 0 && picking !== c.value && (
-                <p className="px-5 py-4 text-sm text-gray-500">Nothing yet.</p>
-              )}
-
               <ul className="divide-y divide-gray-100">
                 {inCourse.map((d) => (
                   <Dish
@@ -183,6 +188,7 @@ export function MenuPlanner({
                     dish={d}
                     tracks={tracks}
                     attendance={event.attendance}
+                    jsocId={event.jsocId}
                     meal={event.kashrut}
                     editable={editable}
                     pending={pending}
@@ -201,7 +207,11 @@ export function MenuPlanner({
                     course={c.value}
                     tracks={tracks}
                     recipes={recipes}
-                    onMenu={new Set(dishes.filter((d) => d.course === c.value).map((d) => `${d.recipe.id}|${d.item.dietTrack}`))}
+                    onMenu={
+                      new Set(
+                        dishes.filter((d) => d.course === c.value).map((d) => `${d.recipe.id}|${d.item.dietTrack}`),
+                      )
+                    }
                     meal={event.kashrut}
                     attendance={event.attendance}
                     priceFor={priceFor}
@@ -214,13 +224,14 @@ export function MenuPlanner({
                     onClose={() => setPicking(null)}
                   />
                 ) : (
-                  <div className="border-t border-gray-100 px-5 py-3">
+                  <div className={inCourse.length ? "border-t border-gray-100" : ""}>
                     <button
                       type="button"
                       onClick={() => setPicking(c.value)}
-                      className="text-sm font-medium text-blue-700 hover:underline"
+                      className="flex min-h-12 w-full items-center gap-2 px-5 text-sm font-medium text-brand-700 hover:bg-brand-50"
                     >
-                      + Add {c.value === "starter" ? "a starter or soup" : `a ${c.label.toLowerCase()}`}
+                      <Icon name="plus" className="h-4 w-4" />
+                      Add {c.value === "starter" ? "a starter or soup" : `a ${c.label.toLowerCase()}`}
                     </button>
                   </div>
                 ))}
@@ -270,25 +281,29 @@ function Summary({
   const share = budget ? total / budget : 0;
   const over = budget != null && total > budget;
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-      <div className="text-sm text-gray-600">Estimated cost a head</div>
-      <div className={`mt-0.5 text-3xl font-semibold tabular-nums ${over ? "text-red-700" : ""}`}>
-        {formatGbp(perHead)}
-      </div>
-      <div className="mt-1 text-sm text-gray-600">
-        {formatGbp(total)} total for {attendance} people
-      </div>
-      {extrasTotal > 0 && (
-        <div className="mt-0.5 text-xs text-gray-500">
-          Food {formatGbp(foodTotal)} · extras {formatGbp(extrasTotal)}
+    <section className="card p-5">
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <div className="text-sm text-gray-600">Cost a head</div>
+          <div className={`text-3xl font-semibold tabular-nums ${over ? "text-red-700" : ""}`}>
+            {formatGbp(perHead)}
+          </div>
         </div>
-      )}
+        <div className="text-right text-sm text-gray-600">
+          <span className="font-semibold tabular-nums text-gray-900">{formatGbp(total)}</span> for {attendance}
+          {extrasTotal > 0 && (
+            <span className="block text-xs text-gray-500">
+              food {formatGbp(foodTotal)}, extras {formatGbp(extrasTotal)}
+            </span>
+          )}
+        </div>
+      </div>
 
       {budget != null ? (
         <div className="mt-4">
           <div className="h-2.5 overflow-hidden rounded-full bg-gray-100" aria-hidden>
             <div
-              className={`h-full rounded-full ${over ? "bg-red-600" : share > 0.9 ? "bg-amber-500" : "bg-green-600"}`}
+              className={`h-full rounded-full ${over ? "bg-red-600" : "bg-gold"}`}
               style={{ width: `${Math.min(100, share * 100)}%` }}
             />
           </div>
@@ -313,8 +328,8 @@ function Summary({
 
       {dishCount > 0 && missingLines > 0 && (
         <p className="mt-3 rounded-md bg-amber-50 p-2 text-xs text-amber-900">
-          {missingLines} ingredient {missingLines === 1 ? "line has" : "lines have"} no price yet, so the real
-          cost will be a little higher.
+          {missingLines} ingredient {missingLines === 1 ? "line has" : "lines have"} no price yet, so the real cost will
+          be a little higher.
         </p>
       )}
       {dishCount === 0 && <p className="mt-3 text-xs text-gray-500">Add dishes to see the cost.</p>}
@@ -322,45 +337,80 @@ function Summary({
   );
 }
 
-function KashrutPanel({
+// Is everything on the menu fine for a kosher meal, and does everyone have
+// something to eat? One line for each, with a tick or a warning.
+function ChecksPanel({
   meal,
   status,
   clashes,
+  coverage,
+  other,
   dishCount,
 }: {
   meal: Kashrut;
   status: Kashrut | "mixed";
   clashes: { title: string; why: string | null }[];
+  coverage: { track: Track; missing: string[] }[];
+  other: { label: string; count: number }[];
   dishCount: number;
 }) {
+  const courseName = (c: string) =>
+    c === "starter" ? "starter" : (COURSES.find((x) => x.value === c)?.label.toLowerCase() ?? c);
+  if (dishCount === 0 && coverage.length === 0 && other.length === 0) return null;
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-      <div className="flex items-center justify-between gap-2">
-        <span className="text-sm text-gray-600">Kashrut</span>
-        <span className="text-sm">
-          Planned as <KashrutTag kashrut={meal} />
-        </span>
-      </div>
-      {dishCount === 0 ? null : status === "mixed" ? (
-        <p className="mt-3 rounded-md bg-red-50 p-2 text-sm font-medium text-red-800">
-          This menu mixes meat and milk dishes.
-        </p>
-      ) : clashes.length === 0 ? (
-        <p className="mt-3 text-sm text-green-800">Every dish fits a {KASHRUT_LABEL[meal].toLowerCase()} meal.</p>
-      ) : null}
-      {clashes.length > 0 && (
-        <ul className="mt-2 space-y-1 text-sm text-red-800">
-          {clashes.map((c) => (
-            <li key={c.title}>
-              <span className="font-medium">{c.title}</span>: {c.why?.toLowerCase()}
-            </li>
-          ))}
-        </ul>
-      )}
+    <section className="card p-5">
+      <h2 className="font-semibold">Before you shop</h2>
+      <ul className="mt-3 space-y-2.5 text-sm">
+        {dishCount > 0 && status === "mixed" && (
+          <Check ok={false} serious>
+            This menu mixes meat and milk dishes
+          </Check>
+        )}
+        {clashes.map((c) => (
+          <Check key={c.title} ok={false} serious>
+            <span className="font-medium">{c.title}</span>: {c.why?.toLowerCase()}
+          </Check>
+        ))}
+        {dishCount > 0 && status !== "mixed" && clashes.length === 0 && (
+          <Check ok>Every dish fits a {KASHRUT_LABEL[meal].toLowerCase()} meal</Check>
+        )}
+        {coverage.map(({ track, missing }) => (
+          <Check key={track.key} ok={dishCount > 0 && missing.length === 0}>
+            <span className="font-medium">
+              {track.count} {track.label.toLowerCase()}
+            </span>
+            {dishCount === 0
+              ? " to cook for"
+              : missing.length === 0
+                ? ": covered"
+                : `: needs a ${missing.map(courseName).join(", ")}`}
+          </Check>
+        ))}
+        {other.map((o) => (
+          <Check key={o.label} ok={false}>
+            <span className="font-medium">
+              {o.count} can&apos;t have {o.label}
+            </span>
+            : check by hand
+          </Check>
+        ))}
+      </ul>
       <p className="mt-3 text-xs text-gray-500">
-        Based on each recipe&apos;s meat/milk/parev label. Always check hechshers on the products you buy.
+        Goes by each recipe&apos;s labels. Always check hechshers on what you buy.
       </p>
     </section>
+  );
+}
+
+function Check({ ok, serious, children }: { ok: boolean; serious?: boolean; children: React.ReactNode }) {
+  return (
+    <li className={`flex gap-2.5 ${ok ? "" : serious ? "text-red-800" : "text-amber-900"}`}>
+      <Icon
+        name={ok ? "check" : "warning"}
+        className={`h-5 w-5 ${ok ? "text-green-700" : serious ? "text-red-700" : "text-amber-600"}`}
+      />
+      <span>{children}</span>
+    </li>
   );
 }
 
@@ -378,6 +428,7 @@ function Dish({
   dish,
   tracks,
   attendance,
+  jsocId,
   meal,
   editable,
   pending,
@@ -390,6 +441,7 @@ function Dish({
   dish: DishData;
   tracks: Track[];
   attendance: number;
+  jsocId: string;
   meal: Kashrut;
   editable: boolean;
   pending: boolean;
@@ -415,7 +467,7 @@ function Dish({
 
   return (
     <li className="px-5 py-4">
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-2">
+      <div className="flex items-start gap-x-4">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <Link href={`/recipes/${recipe.id}`} className="font-semibold hover:underline">
@@ -423,13 +475,8 @@ function Dish({
             </Link>
             <KashrutTag kashrut={recipe.kashrut} />
             <DietTags vegetarian={recipe.isVegetarian} vegan={recipe.isVegan} />
-            {item.dietTrack !== "all" && (
-              <span className="inline-flex items-center rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-800 ring-1 ring-inset ring-violet-200">
-                Alternative: {trackLabel(item.dietTrack, tracks).toLowerCase()}
-              </span>
-            )}
           </div>
-          <div className="mt-1 flex flex-wrap items-center gap-x-2 text-sm text-gray-600">
+          <div className="mt-1 flex flex-wrap items-center gap-x-3 text-sm text-gray-600">
             {editingServings ? (
               <span className="inline-flex items-center gap-1">
                 For
@@ -443,13 +490,14 @@ function Dish({
                     if (e.key === "Enter") saveServings();
                     if (e.key === "Escape") setEditingServings(false);
                   }}
-                  className="w-16 rounded border border-gray-300 px-1.5 py-0.5 text-right"
+                  className="field field-sm w-16 text-right"
                 />
                 people
               </span>
             ) : (
               <span>
-                For {people} {people === attendance ? "(everyone)" : "people"}
+                For {people === attendance ? `everyone (${people})` : `${people} people`}
+                {item.dietTrack !== "all" && `, the ${trackLabel(item.dietTrack, tracks).toLowerCase()} option`}
                 {editable && (
                   <button
                     type="button"
@@ -457,23 +505,19 @@ function Dish({
                       setServingsText(String(people));
                       setEditingServings(true);
                     }}
-                    className="ml-1.5 text-blue-700 hover:underline"
+                    className="link ml-1.5 py-1"
                   >
-                    change
+                    Change
                   </button>
                 )}
                 {editable && item.servingsOverride != null && (
-                  <button
-                    type="button"
-                    onClick={() => onServings(null)}
-                    className="ml-1.5 text-blue-700 hover:underline"
-                  >
-                    reset
+                  <button type="button" onClick={() => onServings(null)} className="link ml-1.5 py-1">
+                    Reset
                   </button>
                 )}
               </span>
             )}
-            {recipe.ownerJsocName && <span className="text-gray-400">· {recipe.ownerJsocName}</span>}
+            {recipe.ownerJsocId !== jsocId && <span className="text-gray-500">{recipe.ownerJsocName} recipe</span>}
           </div>
           {clash && <p className="mt-1 text-sm font-medium text-red-700">{clash}</p>}
         </div>
@@ -484,16 +528,16 @@ function Dish({
         </div>
       </div>
 
-      <div className="mt-2 flex gap-4 text-sm">
-        <button type="button" onClick={() => setOpen((o) => !o)} className="text-blue-700 hover:underline">
-          {open ? "Hide quantities" : `Show quantities for ${people}`}
+      <div className="mt-1 flex justify-between gap-4 text-sm">
+        <button type="button" onClick={() => setOpen((o) => !o)} aria-expanded={open} className="link py-1">
+          {open ? "Hide quantities" : "Show quantities"}
         </button>
         {editable && (
           <button
             type="button"
             disabled={pending}
             onClick={onRemove}
-            className="text-gray-500 hover:text-red-700 hover:underline"
+            className="py-1 text-gray-500 hover:text-red-700 hover:underline"
           >
             Remove
           </button>
@@ -528,10 +572,10 @@ function Dish({
                         href={KOSHER_CHECK_URL}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="ml-2 whitespace-nowrap text-xs text-blue-700 hover:underline"
+                        className="ml-2 whitespace-nowrap text-xs text-brand-700 hover:underline"
                         title={`Check which brands of ${ing.name} are kosher on isitkosher.uk (KLBD)`}
                       >
-                        Check hechsher ↗
+                        Check hechsher
                       </a>
                     )}
                   </td>
@@ -540,7 +584,11 @@ function Dish({
                     title={p ? `${formatPack(p)} (${p.jsocId ? "your JSoc's price" : "UJS estimate"})` : undefined}
                   >
                     {c.cost != null ? (
-                      l.toTaste ? "" : formatGbp(c.cost)
+                      l.toTaste ? (
+                        ""
+                      ) : (
+                        formatGbp(c.cost)
+                      )
                     ) : (
                       <span className="text-xs text-amber-700">
                         {c.reason === "units" ? "can't convert units" : "no price"}
@@ -590,21 +638,22 @@ function Picker({
 
   const options = useMemo(() => {
     const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-    return recipes
-      .filter((r) => anyCourse || r.course === course)
-      .filter((r) => words.every((w) => `${r.title} ${r.ownerJsocName}`.toLowerCase().includes(w)))
-      .map((r) => ({
-        r,
-        perHead: costRecipe(r, attendance, priceFor, gramsEach).total / attendance,
-        clash: kashrutClash(meal, r.kashrut),
-        unsuitable: !suits(track, r),
-      }))
-      // Dishes that fit the meal (and the group) first, then by name.
-      .sort(
-        (a, b) =>
-          Number(!!a.clash || a.unsuitable) - Number(!!b.clash || b.unsuitable) ||
-          a.r.title.localeCompare(b.r.title),
-      );
+    return (
+      recipes
+        .filter((r) => anyCourse || r.course === course)
+        .filter((r) => words.every((w) => `${r.title} ${r.ownerJsocName}`.toLowerCase().includes(w)))
+        .map((r) => ({
+          r,
+          perHead: costRecipe(r, attendance, priceFor, gramsEach).total / attendance,
+          clash: kashrutClash(meal, r.kashrut),
+          unsuitable: !suits(track, r),
+        }))
+        // Dishes that fit the meal (and the group) first, then by name.
+        .sort(
+          (a, b) =>
+            Number(!!a.clash || a.unsuitable) - Number(!!b.clash || b.unsuitable) || a.r.title.localeCompare(b.r.title),
+        )
+    );
   }, [recipes, anyCourse, course, q, attendance, priceFor, gramsEach, meal, track]);
 
   return (
@@ -618,11 +667,7 @@ function Picker({
               type="button"
               aria-pressed={track === t.key}
               onClick={() => setTrack(t.key)}
-              className={`rounded-full border px-2.5 py-0.5 text-xs ${
-                track === t.key
-                  ? "border-blue-700 bg-blue-700 text-white"
-                  : "border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
-              }`}
+              className="chip"
             >
               {t.label}
               {t.key !== "all" && ` (${t.count})`}
@@ -638,26 +683,26 @@ function Picker({
           value={q}
           onChange={(e) => setQ(e.target.value)}
           onKeyDown={(e) => e.key === "Escape" && onClose()}
-          className="min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
+          className="field w-full min-w-0 sm:w-auto sm:flex-1"
         />
         <label className="flex items-center gap-1.5 text-sm text-gray-700">
           <input type="checkbox" checked={anyCourse} onChange={(e) => setAnyCourse(e.target.checked)} />
           Show all courses
         </label>
-        <button type="button" onClick={onClose} className="text-sm text-gray-600 hover:underline">
-          Done
+        <button type="button" onClick={onClose} className="btn btn-secondary btn-sm ml-auto">
+          Close
         </button>
       </div>
 
       {options.length === 0 ? (
         <p className="mt-3 text-sm text-gray-500">
           No recipes match.{" "}
-          <Link href="/recipes/new" className="text-blue-700 hover:underline">
+          <Link href="/recipes/new" className="link">
             Add a new recipe
           </Link>
         </p>
       ) : (
-        <ul className="mt-3 max-h-80 divide-y divide-gray-100 overflow-y-auto rounded-md border border-gray-200 bg-white">
+        <ul className="mt-3 max-h-96 divide-y divide-gray-100 overflow-y-auto rounded-md border border-gray-200 bg-white">
           {options.map(({ r, perHead, clash, unsuitable }) => {
             const already = onMenu.has(`${r.id}|${track}`);
             return (
@@ -686,7 +731,7 @@ function Picker({
                   type="button"
                   disabled={pending || already}
                   onClick={() => onPick(r, track)}
-                  className="rounded-md bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-gray-300"
+                  className="btn btn-primary btn-sm"
                 >
                   {already ? "Added" : "Add"}
                 </button>
@@ -700,51 +745,6 @@ function Picker({
 }
 
 // ---------------------------------------------------------------------------
-
-function DietPanel({
-  coverage,
-  other,
-  dishCount,
-}: {
-  coverage: { track: Track; missing: string[] }[];
-  other: { label: string; count: number }[];
-  dishCount: number;
-}) {
-  const courseName = (c: string) => COURSES.find((x) => x.value === c)?.label.toLowerCase() ?? c;
-  return (
-    <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
-      <div className="text-sm text-gray-600">Dietary needs</div>
-      <ul className="mt-2 space-y-2 text-sm">
-        {coverage.map(({ track, missing }) => (
-          <li key={track.key} className="flex items-start justify-between gap-3">
-            <span>
-              <span className="font-medium">{track.label}</span>{" "}
-              <span className="text-gray-500">({track.count})</span>
-            </span>
-            {dishCount === 0 ? null : missing.length === 0 ? (
-              <span className="text-green-800">Covered ✓</span>
-            ) : (
-              <span className="text-right text-amber-800">Needs a {missing.map(courseName).join(", ")}</span>
-            )}
-          </li>
-        ))}
-        {other.map((o) => (
-          <li key={o.label} className="flex justify-between gap-3">
-            <span>
-              <span className="font-medium first-letter:uppercase">No {o.label}</span>{" "}
-              <span className="text-gray-500">({o.count})</span>
-            </span>
-            <span className="text-gray-500">Check by hand</span>
-          </li>
-        ))}
-      </ul>
-      <p className="mt-3 text-xs text-gray-500">
-        When adding a dish, choose who it&apos;s for. An alternative is sized to its group, and the main dish
-        shrinks to match.
-      </p>
-    </section>
-  );
-}
 
 function ExtrasSection({
   rows,
@@ -777,27 +777,20 @@ function ExtrasSection({
   const chosen = ingredients.find((i) => i.id === newId);
 
   return (
-    <section className="rounded-lg border border-gray-200 bg-white shadow-sm">
+    <section className="card overflow-hidden">
       <div className="flex items-center justify-between gap-3 border-b border-gray-100 px-5 py-3">
         <div>
           <h2 className="text-lg font-semibold">Extras</h2>
           <p className="text-xs text-gray-500">Challah, grape juice, drinks and disposables, per person</p>
         </div>
-        {rows.length > 0 && (
-          <span className="text-sm text-gray-600">{formatGbp(total / attendance)} a head</span>
-        )}
+        {rows.length > 0 && <span className="text-sm text-gray-600">{formatGbp(total / attendance)} a head</span>}
       </div>
 
       {rows.length === 0 ? (
         <div className="px-5 py-4 text-sm text-gray-500">
           No extras yet.
           {editable && (
-            <button
-              type="button"
-              disabled={pending}
-              onClick={onAddStandard}
-              className="ml-2 font-medium text-blue-700 hover:underline"
-            >
+            <button type="button" disabled={pending} onClick={onAddStandard} className="link ml-2">
               Add the usual (challah, grape juice, drinks, plates…)
             </button>
           )}
@@ -821,11 +814,7 @@ function ExtrasSection({
       {editable &&
         (adding ? (
           <div className="flex flex-wrap items-center gap-2 border-t border-gray-100 bg-gray-50 px-5 py-3 text-sm">
-            <select
-              value={newId}
-              onChange={(e) => setNewId(e.target.value)}
-              className="rounded-md border border-gray-300 bg-white px-2 py-1.5"
-            >
+            <select value={newId} onChange={(e) => setNewId(e.target.value)} className="field field-sm">
               <option value="">Choose an item…</option>
               <optgroup label="Drinks, kiddush and disposables">
                 {nonFood.map((i) => (
@@ -847,7 +836,7 @@ function ExtrasSection({
               aria-label="Amount per person"
               value={newAmount}
               onChange={(e) => setNewAmount(e.target.value.replace(/[^\d.]/g, ""))}
-              className="w-20 rounded-md border border-gray-300 px-2 py-1.5 text-right"
+              className="field field-sm w-20 text-right"
             />
             <span className="text-gray-600">{chosen ? unitWord(chosen.defaultUnit) : ""} per person</span>
             <button
@@ -858,7 +847,7 @@ function ExtrasSection({
                 setAdding(false);
                 setNewId("");
               }}
-              className="rounded-md bg-blue-700 px-3 py-1.5 font-medium text-white hover:bg-blue-800 disabled:bg-gray-300"
+              className="btn btn-primary btn-sm"
             >
               Add
             </button>
@@ -867,13 +856,14 @@ function ExtrasSection({
             </button>
           </div>
         ) : (
-          <div className="border-t border-gray-100 px-5 py-3">
+          <div className="border-t border-gray-100">
             <button
               type="button"
               onClick={() => setAdding(true)}
-              className="text-sm font-medium text-blue-700 hover:underline"
+              className="flex min-h-12 w-full items-center gap-2 px-5 text-sm font-medium text-brand-700 hover:bg-brand-50"
             >
-              + Add an extra
+              <Icon name="plus" className="h-4 w-4" />
+              Add an extra
             </button>
           </div>
         ))}
@@ -919,7 +909,7 @@ function ExtraRow({
             onChange={(e) => setText(e.target.value.replace(/[^\d.]/g, ""))}
             onBlur={save}
             onKeyDown={(e) => e.key === "Enter" && save()}
-            className="w-16 rounded border border-gray-300 px-1.5 py-0.5 text-right text-gray-900"
+            className="field field-sm w-16 text-right text-gray-900"
           />
         ) : (
           extra.perPerson
@@ -938,9 +928,9 @@ function ExtraRow({
           disabled={pending}
           onClick={onRemove}
           aria-label={`Remove ${ingredient?.name}`}
-          className="text-gray-400 hover:text-red-700"
+          className="-m-1 rounded-lg p-2 text-gray-400 hover:text-red-700"
         >
-          ✕
+          <Icon name="close" className="h-4 w-4" />
         </button>
       )}
     </li>

@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Loading } from "@/components/Loading";
+import { BackLink } from "@/components/BackLink";
 import { createClient } from "@/lib/supabase/server";
 import { canEditRecipe, getUserAndJsocs } from "@/lib/data";
 import { AllergenList, CourseTag, DietTags, KashrutTag, SharedTag } from "@/components/Tags";
@@ -11,7 +13,7 @@ import { copyRecipe } from "../actions";
 // One recipe: who made it, its tags, and the ingredient list scaled to a headcount.
 export default function RecipePage({ params }: PageProps<"/recipes/[id]">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-4xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<Loading />}>
       <Recipe params={params} />
     </Suspense>
   );
@@ -95,21 +97,19 @@ async function Recipe({ params }: { params: PageProps<"/recipes/[id]">["params"]
   ].filter(([, m]) => (m as number) > 0) as [string, number][];
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
-      <Link href="/recipes" className="text-sm text-blue-700 hover:underline">
-        ← All recipes
-      </Link>
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <BackLink href="/recipes">All recipes</BackLink>
 
       <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold">{r.title}</h1>
+          <h1 className="text-2xl font-semibold sm:text-3xl">{r.title}</h1>
           <p className="mt-1 text-sm text-gray-600">
             {isOurs ? "From " : "Shared by "}
             <span className="font-medium text-gray-800">{owner.name}</span>
             {copiedFrom && (
               <>
-                {" · based on "}
-                <Link href={`/recipes/${copiedFrom.id}`} className="text-blue-700 hover:underline">
+                {", based on "}
+                <Link href={`/recipes/${copiedFrom.id}`} className="link">
                   {copiedFrom.title}
                 </Link>
                 {copiedFrom.jsoc && ` by ${copiedFrom.jsoc.name}`}
@@ -121,7 +121,7 @@ async function Recipe({ params }: { params: PageProps<"/recipes/[id]">["params"]
           {editable && (
             <Link
               href={`/recipes/${r.id}/edit`}
-              className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50"
+              className="btn btn-secondary"
             >
               Edit
             </Link>
@@ -130,7 +130,7 @@ async function Recipe({ params }: { params: PageProps<"/recipes/[id]">["params"]
             <form action={copyRecipe} className="flex gap-2">
               <input type="hidden" name="recipeId" value={r.id} />
               {copyTargets.length > 1 ? (
-                <select name="jsocId" className="rounded-md border border-gray-300 bg-white px-2 text-sm">
+                <select name="jsocId" className="field">
                   {copyTargets.map((j) => (
                     <option key={j.id} value={j.id}>
                       {j.name}
@@ -140,7 +140,7 @@ async function Recipe({ params }: { params: PageProps<"/recipes/[id]">["params"]
               ) : (
                 <input type="hidden" name="jsocId" value={copyTargets[0].id} />
               )}
-              <button className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800">
+              <button className="btn btn-primary">
                 Copy to {copyTargets.length > 1 ? "my JSoc" : copyTargets[0].name}
               </button>
             </form>
@@ -154,7 +154,7 @@ async function Recipe({ params }: { params: PageProps<"/recipes/[id]">["params"]
         <DietTags vegetarian={r.is_vegetarian} vegan={r.is_vegan} />
         {r.is_shared && <SharedTag />}
         {times.map(([label, m]) => (
-          <span key={label} className="text-xs text-gray-600">
+          <span key={label} className="text-sm text-gray-600">
             {label} {formatMinutes(m)}
           </span>
         ))}
@@ -163,25 +163,25 @@ async function Recipe({ params }: { params: PageProps<"/recipes/[id]">["params"]
         <AllergenList allergens={r.allergens ?? []} />
       </p>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_1fr]">
+      <div className="mt-6 grid gap-6 lg:grid-cols-2">
         <Scaler lines={lines} servings={r.servings} startHeadcount={startHeadcount} />
 
-        <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+        <section className="card p-5">
           <h2 className="text-lg font-semibold">Method</h2>
           {steps.length > 0 ? (
             <ol className="mt-3 space-y-3">
               {steps.map((s, i) => (
                 <li key={s.id} className="flex gap-3">
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-gray-100 text-xs font-semibold text-gray-700">
+                  <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-brand-50 text-sm font-semibold text-brand-800">
                     {i + 1}
                   </span>
-                  <div className="text-sm">
+                  <div className="pt-0.5">
                     <p>{s.instruction}</p>
                     {(s.day_offset < 0 || s.minutes) && (
                       <p className="mt-0.5 text-xs text-gray-500">
                         {s.day_offset < 0 &&
                           (s.day_offset === -1 ? "Day before" : `${-s.day_offset} days before`)}
-                        {s.day_offset < 0 && s.minutes ? " · " : ""}
+                        {s.day_offset < 0 && s.minutes ? ", " : ""}
                         {s.minutes ? formatMinutes(s.minutes) : ""}
                       </p>
                     )}
@@ -197,7 +197,7 @@ async function Recipe({ params }: { params: PageProps<"/recipes/[id]">["params"]
               {editable && (
                 <>
                   {" "}
-                  <Link href={`/recipes/${r.id}/edit`} className="text-blue-700 hover:underline">
+                  <Link href={`/recipes/${r.id}/edit`} className="link">
                     Add the steps
                   </Link>
                 </>

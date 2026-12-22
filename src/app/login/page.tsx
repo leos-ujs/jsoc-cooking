@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Suspense } from "react";
+import { AuthCard } from "@/components/AuthCard";
 import { InstalledAppHint } from "@/components/InstalledAppHint";
 import { signInWithEmail, signInWithGoogle, signInWithPassword } from "./actions";
 
@@ -17,26 +18,18 @@ async function Login({ searchParams }: { searchParams: Params }) {
   const { sent, error } = await searchParams;
 
   return (
-    <main className="mx-auto flex min-h-screen max-w-sm flex-col justify-center gap-6 p-6">
-      <h1 className="text-2xl font-semibold">Sign in to UJ-Cook</h1>
+    <AuthCard title="Sign in">
       <InstalledAppHint />
 
       {sent && (
-        <p className="rounded-md bg-green-50 p-3 text-sm text-green-800">
+        <p className="rounded-lg bg-green-50 p-3 text-sm text-green-800">
           Check your email for a sign-in link.
         </p>
       )}
-      {error && <p className="rounded-md bg-red-50 p-3 text-sm text-red-800">{error}</p>}
-
-      <form action={signInWithGoogle}>
-        <button className="w-full rounded-md border px-4 py-2 font-medium hover:bg-gray-50">
-          Continue with Google
-        </button>
-      </form>
+      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{error}</p>}
 
       <form action={signInWithPassword} className="flex flex-col gap-2">
-        <p className="text-sm font-medium">Sign in with a password</p>
-        <label htmlFor="pw-email" className="sr-only">
+        <label htmlFor="pw-email" className="text-sm font-medium">
           Email
         </label>
         <input
@@ -46,9 +39,9 @@ async function Login({ searchParams }: { searchParams: Params }) {
           required
           autoComplete="email"
           placeholder="you@university.ac.uk"
-          className="rounded-md border px-3 py-2"
+          className="field"
         />
-        <label htmlFor="password" className="sr-only">
+        <label htmlFor="password" className="mt-2 text-sm font-medium">
           Password
         </label>
         <input
@@ -57,34 +50,37 @@ async function Login({ searchParams }: { searchParams: Params }) {
           type="password"
           required
           autoComplete="current-password"
-          placeholder="Password"
-          className="rounded-md border px-3 py-2"
+          className="field"
         />
-        <button className="rounded-md bg-blue-700 px-4 py-2 font-medium text-white hover:bg-blue-800">
-          Sign in
-        </button>
-        <Link href="/login/forgot" className="text-sm text-gray-600 hover:underline">
+        <button className="btn btn-primary mt-3">Sign in</button>
+        <Link href="/login/forgot" className="link mt-1 text-sm">
           Forgot password, or never set one?
         </Link>
       </form>
 
-      <form action={signInWithEmail} className="flex flex-col gap-2">
-        <label htmlFor="email" className="text-sm font-medium">
-          Or get a link by email
-        </label>
-        <input
-          id="email"
-          name="email"
-          type="email"
-          required
-          autoComplete="email"
-          placeholder="you@university.ac.uk"
-          className="rounded-md border px-3 py-2"
-        />
-        <button className="rounded-md border px-4 py-2 font-medium hover:bg-gray-50">
-          Email me a link
-        </button>
-      </form>
-    </main>
+      <div className="flex flex-col gap-3 border-t border-gray-200 pt-5">
+        <form action={signInWithGoogle}>
+          <button className="btn btn-secondary w-full">Continue with Google</button>
+        </form>
+        <details>
+          <summary className="btn btn-secondary w-full">Email me a sign-in link</summary>
+          <form action={signInWithEmail} className="mt-3 flex flex-col gap-2">
+            <label htmlFor="email" className="text-sm font-medium">
+              Where should we send it?
+            </label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              required
+              autoComplete="email"
+              placeholder="you@university.ac.uk"
+              className="field"
+            />
+            <button className="btn btn-primary">Send the link</button>
+          </form>
+        </details>
+      </div>
+    </AuthCard>
   );
 }

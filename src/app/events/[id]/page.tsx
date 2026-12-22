@@ -1,26 +1,23 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Loading } from "@/components/Loading";
 import { createClient } from "@/lib/supabase/server";
 import { canEdit, getUserAndJsocs } from "@/lib/data";
 import {
   EVENT_COLUMNS,
-  eventTitle,
-  eventTypeLabel,
-  formatEventDate,
   getPlannerIngredients,
   getPlannerRecipes,
   getPrices,
   type EventRow,
 } from "@/lib/events";
-import { KashrutTag } from "@/components/Tags";
 import { parseDietCounts } from "@/lib/diets";
+import { EventHeader } from "./EventHeader";
 import { MenuPlanner, type Extra, type MenuItem } from "./MenuPlanner";
 
 // One event: its details, and the menu planner with live cost per head.
 export default function EventPage({ params }: PageProps<"/events/[id]">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-6xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<Loading />}>
       <Event params={params} />
     </Suspense>
   );
@@ -74,66 +71,14 @@ async function Event({ params }: { params: PageProps<"/events/[id]">["params"] }
     .sort((a, b) => a.position - b.position)
     .map((x) => ({ id: x.id, ingredientId: x.ingredient_id, perPerson: Number(x.per_person), unit: x.unit }));
 
-  const serve = e.serve_time ? e.serve_time.slice(0, 5) : null;
-
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
-      <Link href="/events" className="text-sm text-blue-700 hover:underline">
-        ← All events
-      </Link>
-
-      <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-3xl font-semibold">{eventTitle(e)}</h1>
-            <KashrutTag kashrut={e.kashrut} />
-          </div>
-          <p className="mt-1 text-sm text-gray-600">
-            {formatEventDate(e.event_date)}
-            {serve && `, serving at ${serve}`}
-            {e.title && ` · ${eventTypeLabel(e.type)}`}
-            {e.location && ` · ${e.location}`}
-            {jsocs.length > 1 && e.jsoc && ` · ${e.jsoc.name}`}
-          </p>
-          {e.allergy_notes && (
-            <p className="mt-1 text-sm">
-              <span className="text-gray-500">Notes: </span>
-              <span className="font-medium text-gray-800">{e.allergy_notes}</span>
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href={`/events/${e.id}/schedule`}
-            className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
-          >
-            Cooking schedule →
-          </Link>
-          <Link
-            href={`/events/${e.id}/shopping`}
-            className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
-          >
-            Shopping list →
-          </Link>
-          {editable && (
-            <>
-            <Link
-              href={`/events/${e.id}/edit`}
-              className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50"
-            >
-              Edit details
-            </Link>
-            <Link
-              href={`/events/${e.id}/copy`}
-              className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm font-medium hover:bg-gray-50"
-              title="Start a new event from this one: menu, extras, shopping changes, to-dos and schedule"
-            >
-              Copy plan
-            </Link>
-            </>
-          )}
-        </div>
-      </div>
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <EventHeader
+        event={e}
+        current="menu"
+        editable={editable}
+        jsocName={jsocs.length > 1 ? e.jsoc?.name : undefined}
+      />
 
       <MenuPlanner
         event={{
