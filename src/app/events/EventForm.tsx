@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useState } from "react";
+import { Icon } from "@/components/Icons";
 import { EVENT_TYPES } from "@/lib/events";
 import { ALLERGENS, KASHRUT_LABEL, type Kashrut } from "@/lib/recipes";
 import { formatGbp } from "@/lib/costing";
@@ -9,7 +10,7 @@ import { totalWithNeeds, type DietCounts } from "@/lib/diets";
 import { deleteEvent, saveEvent, type EventInput } from "./actions";
 
 const input =
-  "w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600";
+  "field w-full";
 
 const KASHRUT_HELP: Record<Kashrut, string> = {
   meat: "Meat and parev dishes. Milk dishes get a warning.",
@@ -200,13 +201,13 @@ export function EventForm({
         </Field>
       </Card>
 
-      {state.error && <p className="rounded-md bg-red-50 p-3 text-sm text-red-800">{state.error}</p>}
+      {state.error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800">{state.error}</p>}
 
       <div className="flex flex-wrap items-center gap-3">
         <button
           type="submit"
           disabled={saving}
-          className="rounded-md bg-blue-700 px-5 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+          className="btn btn-primary"
         >
           {saving ? "Saving…" : initial.id ? "Save changes" : "Create and build the menu"}
         </button>
@@ -239,7 +240,7 @@ function DietCard({
   const total = totalWithNeeds(counts);
 
   const num = (v: string) => parseInt(v.replace(/\D/g, "").slice(0, 4), 10) || 0;
-  const small = "w-20 rounded-md border border-gray-300 bg-white px-2 py-1.5 text-right text-sm shadow-sm focus:border-blue-600 focus:outline-none";
+  const small = "field field-sm w-20 text-right";
 
   return (
     <Card title="Dietary needs">
@@ -291,14 +292,14 @@ function DietCard({
                   <button
                     type="button"
                     aria-label="Remove"
-                    className="text-gray-400 hover:text-red-700"
+                    className="-m-1 rounded-lg p-2 text-gray-400 hover:text-red-700"
                     onClick={() => {
                       const rest = { ...allergens };
                       delete rest[code];
                       onChange({ ...counts, allergens: rest });
                     }}
                   >
-                    ✕
+                    <Icon name="close" className="h-4 w-4" />
                   </button>
                 </span>
               </div>
@@ -310,9 +311,9 @@ function DietCard({
           onChange={(ev) =>
             ev.target.value && onChange({ ...counts, allergens: { ...allergens, [ev.target.value]: 1 } })
           }
-          className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm"
+          className="field w-full sm:w-auto"
         >
-          <option value="">+ Add an allergy (nuts, sesame, eggs…)</option>
+          <option value="">Add an allergy (nuts, sesame, eggs…)</option>
           {unused.map((a) => (
             <option key={a.code} value={a.code}>
               {a.label}
@@ -354,19 +355,19 @@ function DietCard({
             <button
               type="button"
               aria-label="Remove"
-              className="text-gray-400 hover:text-red-700"
+              className="-m-1 rounded-lg p-2 text-gray-400 hover:text-red-700"
               onClick={() => onChange({ ...counts, other: other.filter((_, j) => j !== i) })}
             >
-              ✕
+              <Icon name="close" className="h-4 w-4" />
             </button>
           </div>
         ))}
         <button
           type="button"
-          className="text-sm font-medium text-blue-700 hover:underline"
+          className="link text-sm"
           onClick={() => onChange({ ...counts, other: [...other, { label: "", count: 1 }] })}
         >
-          + Add another need
+          Add another need
         </button>
       </div>
 
@@ -397,7 +398,7 @@ function DeleteButton({ id }: { id: string }) {
             value={id}
             disabled={pending}
             formNoValidate
-            className="rounded-md bg-red-700 px-3 py-1.5 font-medium text-white hover:bg-red-800"
+            className="btn btn-danger btn-sm"
           >
             Yes, delete
           </button>
@@ -424,14 +425,14 @@ function Segmented<T extends string>({
   onChange: (v: T) => void;
 }) {
   return (
-    <div className="inline-flex flex-wrap gap-1 rounded-lg bg-gray-100 p-1">
+    <div className="flex w-full gap-1 rounded-xl bg-gray-100 p-1 sm:inline-flex sm:w-auto">
       {options.map((o) => (
         <button
           key={o.value}
           type="button"
           aria-pressed={value === o.value}
           onClick={() => onChange(o.value)}
-          className={`rounded-md px-3 py-1.5 text-sm font-medium transition ${
+          className={`min-h-10 flex-1 rounded-lg px-2 text-sm font-medium sm:flex-none sm:px-4 ${
             value === o.value ? "bg-white text-gray-900 shadow-sm" : "text-gray-600 hover:text-gray-900"
           }`}
         >
@@ -454,7 +455,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="space-y-4 rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+    <section className="card space-y-4 p-5">
       <h2 className="text-lg font-semibold">{title}</h2>
       {children}
     </section>

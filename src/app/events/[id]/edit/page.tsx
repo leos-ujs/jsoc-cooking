@@ -1,6 +1,7 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Loading } from "@/components/Loading";
+import { BackLink } from "@/components/BackLink";
 import { createClient } from "@/lib/supabase/server";
 import { canEdit, getUserAndJsocs } from "@/lib/data";
 import { DEFAULT_BUDGET_PER_HEAD, EVENT_COLUMNS, type EventRow } from "@/lib/events";
@@ -10,7 +11,7 @@ import { EventForm } from "../../EventForm";
 // Change an event's date, numbers, kashrut or location.
 export default function EditEventPage({ params, searchParams }: PageProps<"/events/[id]/edit">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-3xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<Loading />}>
       <EditEvent params={params} searchParams={searchParams} />
     </Suspense>
   );
@@ -36,13 +37,11 @@ async function EditEvent({
   const e = data as unknown as EventRow;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-      <Link href={`/events/${id}`} className="text-sm text-blue-700 hover:underline">
-        ← Back to the menu
-      </Link>
-      <h1 className="mb-6 mt-3 text-2xl font-semibold">Edit event</h1>
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+      <BackLink href={`/events/${id}`}>Back to the menu</BackLink>
+      <h1 className="mb-6 mt-2 text-2xl font-semibold sm:text-3xl">Edit event</h1>
       {copied && (
-        <p className="mb-4 rounded-md bg-green-50 p-3 text-sm text-green-900">
+        <p className="mb-4 rounded-lg bg-green-50 p-3 text-sm text-green-900">
           Copied with its menu, one week later. Check the date and headcount, then save.
         </p>
       )}

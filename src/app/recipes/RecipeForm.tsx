@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useMemo, useState } from "react";
+import { Icon } from "@/components/Icons";
 import { ALLERGENS, COURSES, KASHRUT_LABEL, UNITS, allergenLabel, type Kashrut } from "@/lib/recipes";
 import type { IngredientOption, MyJsoc } from "@/lib/data";
 import { deleteRecipe, saveRecipe, type RecipeInput } from "./actions";
@@ -27,7 +28,7 @@ const blankLine = (): Line => ({
 });
 
 const input =
-  "rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600";
+  "field";
 
 // The add/edit recipe form. It keeps the whole recipe in memory and sends it to
 // the saveRecipe server action as one JSON blob when you press Save.
@@ -124,7 +125,7 @@ export function RecipeForm({
                   key={c.value}
                   className={`cursor-pointer rounded-md border px-3 py-2 text-center text-sm ${
                     r.course === c.value
-                      ? "border-blue-700 bg-blue-50 font-medium text-blue-800"
+                      ? "border-brand-700 bg-brand-50 font-medium text-brand-800"
                       : "border-gray-300 bg-white"
                   }`}
                 >
@@ -148,7 +149,7 @@ export function RecipeForm({
                   key={k}
                   className={`flex-1 cursor-pointer rounded-md border px-3 py-2 text-center text-sm ${
                     r.kashrut === k
-                      ? "border-blue-700 bg-blue-50 font-medium text-blue-800"
+                      ? "border-brand-700 bg-brand-50 font-medium text-brand-800"
                       : "border-gray-300 bg-white"
                   }`}
                 >
@@ -298,10 +299,10 @@ export function RecipeForm({
                     <button
                       type="button"
                       onClick={() => setLines((ls) => ls.filter((x) => x.key !== l.key))}
-                      className="text-gray-400 hover:text-red-700"
+                      className="-m-1 rounded-lg p-2 text-gray-400 hover:text-red-700"
                       aria-label={`Remove ${l.name || "line"}`}
                     >
-                      ✕
+                      <Icon name="close" className="h-4 w-4" />
                     </button>
                   </div>
                 </div>
@@ -326,9 +327,9 @@ export function RecipeForm({
         <button
           type="button"
           onClick={() => setLines((ls) => [...ls, blankLine()])}
-          className="mt-3 text-sm font-medium text-blue-700 hover:underline"
+          className="link mt-3 text-sm"
         >
-          + Add ingredient
+          Add ingredient
         </button>
       </Card>
 
@@ -422,7 +423,7 @@ export function RecipeForm({
       </Card>
 
       {state.error && (
-        <p className="rounded-md bg-red-50 p-3 text-sm text-red-800" role="alert">
+        <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">
           {state.error}
         </p>
       )}
@@ -430,7 +431,7 @@ export function RecipeForm({
       <div className="flex flex-wrap items-center gap-3">
         <button
           disabled={saving}
-          className="rounded-md bg-blue-700 px-5 py-2 font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+          className="btn btn-primary"
         >
           {saving ? "Saving…" : "Save recipe"}
         </button>
@@ -460,7 +461,7 @@ function DeleteButton() {
             type="submit"
             formAction={action}
             disabled={pending}
-            className="rounded-md bg-red-700 px-3 py-1.5 font-medium text-white hover:bg-red-800"
+            className="btn btn-danger btn-sm"
           >
             Yes, delete
           </button>
@@ -479,7 +480,7 @@ function DeleteButton() {
 
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+    <section className="card p-5">
       <h2 className="mb-4 text-lg font-semibold">{title}</h2>
       {children}
     </section>

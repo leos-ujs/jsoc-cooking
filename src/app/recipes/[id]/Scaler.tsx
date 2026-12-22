@@ -34,18 +34,18 @@ export function Scaler({
   const step = (by: number) => setText(String(Math.max(1, headcount + by)));
 
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-5 shadow-sm">
+    <section className="card p-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Ingredients</h2>
         <div className="flex items-center gap-2">
           <label htmlFor="headcount" className="text-sm text-gray-600">
-            Cooking for
+            For
           </label>
-          <div className="flex items-center rounded-md border border-gray-300">
+          <div className="flex items-center overflow-hidden rounded-[0.625rem] border border-gray-300">
             <button
               type="button"
               onClick={() => step(-5)}
-              className="px-2.5 py-1 text-gray-600 hover:bg-gray-100"
+              className="h-11 w-11 text-lg text-gray-600 hover:bg-gray-100 sm:h-10 sm:w-10"
               aria-label="5 fewer people"
             >
               −
@@ -55,12 +55,12 @@ export function Scaler({
               inputMode="numeric"
               value={text}
               onChange={(e) => setText(e.target.value.replace(/\D/g, "").slice(0, 4))}
-              className="w-14 border-x border-gray-300 py-1 text-center font-semibold focus:outline-none"
+              className="h-11 w-16 border-x border-gray-300 sm:h-10 text-center font-semibold"
             />
             <button
               type="button"
               onClick={() => step(5)}
-              className="px-2.5 py-1 text-gray-600 hover:bg-gray-100"
+              className="h-11 w-11 text-lg text-gray-600 hover:bg-gray-100 sm:h-10 sm:w-10"
               aria-label="5 more people"
             >
               +
@@ -69,17 +69,14 @@ export function Scaler({
           <span className="text-sm text-gray-600">people</span>
         </div>
       </div>
-      <div className="mt-2 flex flex-wrap gap-1.5">
+      <div className="mt-3 flex flex-wrap gap-2">
         {PRESETS.map((p) => (
           <button
             key={p}
             type="button"
             onClick={() => setText(String(p))}
-            className={`rounded-full border px-2.5 py-0.5 text-xs ${
-              headcount === p
-                ? "border-blue-700 bg-blue-700 text-white"
-                : "border-gray-300 text-gray-700 hover:bg-gray-100"
-            }`}
+            aria-pressed={headcount === p}
+            className="chip px-3.5"
           >
             {p}
           </button>
@@ -89,7 +86,7 @@ export function Scaler({
       {lines.length === 0 ? (
         <p className="mt-4 text-sm text-gray-500">No ingredients listed yet.</p>
       ) : (
-        <table className="mt-4 w-full text-sm">
+        <table className="mt-4 w-full">
           <tbody className="divide-y divide-gray-100">
             {lines.map((l) => {
               const q = l.toTaste ? null : formatQuantity(l.quantity, l.unit, factor);
@@ -116,9 +113,9 @@ export function Scaler({
                         target="_blank"
                         rel="noopener noreferrer"
                         title={`Check which brands of ${l.name} are kosher on isitkosher.uk (KLBD)`}
-                        className="whitespace-nowrap text-xs text-blue-700 hover:underline"
+                        className="whitespace-nowrap text-xs text-brand-700 hover:underline"
                       >
-                        Check hechsher ↗
+                        Check hechsher
                       </a>
                     )}
                   </td>

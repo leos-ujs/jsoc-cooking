@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, useTransition, type DragEvent } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition, type DragEvent } from "react";
+import { Icon } from "@/components/Icons";
 import {
   SLOT_MINUTES,
   addDays,
@@ -113,7 +114,8 @@ export function ScheduleBoard(props: {
   }
 
   const [selectedDay, setSelectedDay] = useState<string | null>(null);
-  const day = days.find((d) => d.day === selectedDay) ?? days.find((d) => d.day === event.date) ?? days[days.length - 1];
+  const day =
+    days.find((d) => d.day === selectedDay) ?? days.find((d) => d.day === event.date) ?? days[days.length - 1];
   const [view, setView] = useState<"plan" | "rota">("plan");
   const [panel, setPanel] = useState<"autofill" | "copy" | null>(null);
   const [carry, setCarry] = useState<Carry | null>(null);
@@ -205,12 +207,12 @@ export function ScheduleBoard(props: {
   return (
     <div className="mt-6">
       {error && (
-        <p role="alert" className="mb-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="mb-4 rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
           {error}
         </p>
       )}
       {notice && (
-        <p className="mb-4 flex justify-between gap-3 rounded-md bg-green-50 px-4 py-3 text-sm text-green-900">
+        <p className="mb-4 flex justify-between gap-3 rounded-lg bg-green-50 px-4 py-3 text-sm text-green-900">
           {notice}
           <button onClick={() => setNotice(null)} className="text-green-800 hover:underline">
             OK
@@ -241,12 +243,13 @@ export function ScheduleBoard(props: {
 
       {/* Toolbar */}
       <div className="mt-4 flex flex-wrap items-center gap-2">
-        <div className="inline-flex rounded-md border border-gray-300 bg-white p-0.5 text-sm">
+        <div className="inline-flex rounded-xl bg-gray-200/70 p-1 text-sm">
           {(["plan", "rota"] as const).map((v) => (
             <button
               key={v}
               onClick={() => setView(v)}
-              className={`rounded px-3 py-1.5 font-medium ${view === v ? "bg-gray-900 text-white" : "hover:bg-gray-100"}`}
+              aria-pressed={view === v}
+              className={`min-h-9 rounded-lg px-3 font-medium ${view === v ? "bg-white shadow-sm" : "text-gray-600 hover:text-gray-900"}`}
             >
               {v === "plan" ? "Cooking plan" : "Staff rota"}
             </button>
@@ -257,15 +260,13 @@ export function ScheduleBoard(props: {
             <button
               onClick={() => setPanel(panel === "autofill" ? null : "autofill")}
               disabled={!days.length}
-              className="rounded-md bg-blue-700 px-3 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
+              className="btn btn-primary"
               title={days.length ? "" : "Pick a cooking day first"}
             >
-              ✨ Autofill
+              <Icon name="wand" className="h-4 w-4" />
+              Autofill
             </button>
-            <button
-              onClick={() => setPanel(panel === "copy" ? null : "copy")}
-              className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium hover:bg-gray-50"
-            >
+            <button onClick={() => setPanel(panel === "copy" ? null : "copy")} className="btn btn-secondary">
               Copy from another event
             </button>
           </>
@@ -346,7 +347,7 @@ export function ScheduleBoard(props: {
       )}
 
       {carry && (
-        <p className="sticky top-2 z-20 mt-4 flex items-center justify-between gap-3 rounded-md bg-blue-700 px-4 py-2 text-sm text-white shadow">
+        <p className="sticky top-2 z-20 mt-4 flex items-center justify-between gap-3 rounded-md bg-brand-700 px-4 py-2 text-sm text-white shadow">
           Tap a time to place{" "}
           {carry.kind === "dish"
             ? dishes.find((d) => d.menuItemId === carry.menuItemId)?.title
@@ -359,74 +360,66 @@ export function ScheduleBoard(props: {
         </p>
       )}
 
-      <div className="mt-4 grid gap-6 lg:grid-cols-[17rem_1fr]">
-        {/* Sidebar: the menu to drag from, and the helpers. */}
-        <aside className="space-y-6">
-          <section className="rounded-lg border border-gray-200 bg-white p-4">
-            <h2 className="font-semibold">Menu</h2>
-            <p className="mt-0.5 text-xs text-gray-500">
-              {editable ? "Drag a dish onto a time, or tap it then tap a time." : "Dishes and how far along they are."}
+      {/* Laptops: the menu to drag from and the helpers sit beside the day.
+          Phones: the menu is a strip above the day, and the helpers come after it. */}
+      <div className="mt-4 grid gap-5 lg:grid-cols-[17rem_1fr] lg:grid-rows-[auto_1fr] lg:gap-6">
+        <section className="card min-w-0 p-4">
+          <h2 className="font-semibold">Menu</h2>
+          <p className="mt-0.5 text-xs text-gray-500">
+            {editable
+              ? "Tap a dish, then tap a time. On a laptop you can drag it."
+              : "Dishes and how far along they are."}
+          </p>
+          {dishes.length === 0 && (
+            <p className="mt-3 text-sm text-gray-600">
+              No dishes yet.{" "}
+              <a href={`/events/${event.id}`} className="link">
+                Plan the menu
+              </a>{" "}
+              first.
             </p>
-            {dishes.length === 0 && (
-              <p className="mt-3 text-sm text-gray-600">
-                No dishes yet.{" "}
-                <a href={`/events/${event.id}`} className="text-blue-700 hover:underline">
-                  Plan the menu
-                </a>{" "}
-                first.
-              </p>
-            )}
-            <ul className="mt-3 space-y-2">
-              {dishes.map((d) => {
-                const p = dishProgress(d.menuItemId);
-                const finished = p.total > 0 && p.done === p.total;
-                return (
-                  <li
-                    key={d.menuItemId}
-                    {...dragProps({ kind: "dish", menuItemId: d.menuItemId })}
-                    onClick={() => editable && setCarry({ kind: "dish", menuItemId: d.menuItemId })}
-                    className={`rounded-md border-l-4 px-3 py-2 text-sm ${colourFor(d)} ${
-                      editable ? "cursor-grab active:cursor-grabbing" : ""
-                    } ${carry?.kind === "dish" && carry.menuItemId === d.menuItemId ? "ring-2 ring-blue-600" : ""}`}
-                  >
-                    <div className="font-medium">
-                      {finished && "✓ "}
-                      {d.title}
-                    </div>
-                    <div className="text-xs text-gray-600">
-                      {d.course && <span className="capitalize">{d.course} · </span>}
-                      {p.total === 0
-                        ? "not scheduled"
-                        : finished
-                          ? "all done"
-                          : `${p.done} of ${p.total} task${p.total === 1 ? "" : "s"} done`}
-                    </div>
-                  </li>
-                );
-              })}
-              {editable && (
+          )}
+          <ul className="scroll-row -mx-4 mt-3 flex gap-2 px-4 pb-1 lg:mx-0 lg:block lg:space-y-2 lg:overflow-visible lg:px-0">
+            {dishes.map((d) => {
+              const p = dishProgress(d.menuItemId);
+              const finished = p.total > 0 && p.done === p.total;
+              return (
                 <li
-                  {...dragProps({ kind: "blank" })}
-                  onClick={() => setCarry({ kind: "blank" })}
-                  className="cursor-grab rounded-md border border-dashed border-gray-400 px-3 py-2 text-sm text-gray-700"
+                  key={d.menuItemId}
+                  {...dragProps({ kind: "dish", menuItemId: d.menuItemId })}
+                  onClick={() => editable && setCarry({ kind: "dish", menuItemId: d.menuItemId })}
+                  className={`w-44 shrink-0 rounded-md border-l-4 px-3 py-2 text-sm lg:w-auto ${colourFor(d)} ${
+                    editable ? "cursor-grab active:cursor-grabbing" : ""
+                  } ${carry?.kind === "dish" && carry.menuItemId === d.menuItemId ? "ring-2 ring-brand-600" : ""}`}
                 >
-                  + Other task (set tables, wash up…)
+                  <div className="truncate font-medium lg:whitespace-normal">
+                    {finished && "✓ "}
+                    {d.title}
+                  </div>
+                  <div className="text-xs text-gray-600">
+                    {p.total === 0
+                      ? "Not scheduled"
+                      : finished
+                        ? "All done"
+                        : `${p.done} of ${p.total} task${p.total === 1 ? "" : "s"} done`}
+                  </div>
                 </li>
-              )}
-            </ul>
-          </section>
-
-          <HelpersPanel
-            eventId={event.id}
-            helpers={helpers}
-            tasks={tasks}
-            editable={editable}
-            save={save}
-          />
-        </aside>
+              );
+            })}
+            {editable && (
+              <li
+                {...dragProps({ kind: "blank" })}
+                onClick={() => setCarry({ kind: "blank" })}
+                className="w-44 shrink-0 cursor-grab rounded-md border border-dashed border-gray-400 px-3 py-2 text-sm text-gray-700 lg:w-auto"
+              >
+                + Other task (set tables, wash up…)
+              </li>
+            )}
+          </ul>
+        </section>
 
         {/* The day */}
-        <section className="min-w-0">
+        <section className="min-w-0 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           {!day ? (
             <div className="rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center text-gray-600">
               Pick the days you&apos;re cooking on above to start the schedule.
@@ -476,6 +469,8 @@ export function ScheduleBoard(props: {
             />
           )}
         </section>
+
+        <HelpersPanel eventId={event.id} helpers={helpers} tasks={tasks} editable={editable} save={save} />
       </div>
     </div>
   );
@@ -511,6 +506,13 @@ function DayPicker({
   onShabbat: (t: string | null) => void;
 }) {
   const [confirming, setConfirming] = useState<string | null>(null);
+  // On phones the days scroll sideways: keep the chosen one in view.
+  const strip = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const row = strip.current;
+    const chip = row?.querySelector<HTMLElement>("[data-current=true]");
+    if (row && chip) row.scrollLeft = chip.offsetLeft - (row.clientWidth - chip.offsetWidth) / 2;
+  }, [current]);
   // The week leading up to the event (and the event day itself).
   const candidates = Array.from({ length: 7 }, (_, i) => addDays(event.date, i - 6));
   for (const d of days) if (!candidates.includes(d.day)) candidates.push(d.day);
@@ -519,14 +521,14 @@ function DayPicker({
   const cutoff = sel ? dayCutoff(sel, event.date, event.serveTime, event.shabbatStarts) : null;
 
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-4">
+    <section className="card p-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-semibold">Cooking days</h2>
         <p className="text-xs text-gray-500">
           {editable ? "Tap a day to cook on it. Saturdays are left out for Shabbat." : ""}
         </p>
       </div>
-      <div className="mt-3 flex flex-wrap gap-2">
+      <div ref={strip} className="scroll-row relative -mx-4 mt-3 flex gap-2 px-4 sm:mx-0 sm:flex-wrap sm:px-0">
         {candidates.map((iso) => {
           const d = days.find((x) => x.day === iso);
           const shabbat = weekday(iso) === 6;
@@ -534,28 +536,25 @@ function DayPicker({
           return (
             <button
               key={iso}
+              data-current={!!d && current === iso}
               disabled={shabbat || (!d && !editable)}
               onClick={() => (d ? onSelect(iso) : onAdd(iso))}
-              className={`min-w-24 rounded-md border px-3 py-2 text-left text-sm ${
+              className={`min-w-24 shrink-0 rounded-lg border px-3 py-2 text-left text-sm ${
                 d
                   ? current === iso
-                    ? "border-gray-900 bg-gray-900 text-white"
+                    ? "border-brand-700 bg-brand-700 text-white"
                     : "border-gray-400 bg-white font-medium hover:bg-gray-50"
                   : "border-dashed border-gray-300 text-gray-500 hover:bg-gray-50 disabled:opacity-40"
               }`}
               title={shabbat ? "Shabbat" : d ? "" : "Add as a cooking day"}
             >
-              <div>
-                {!d && editable && !shabbat && "+ "}
-                {shortDay(iso)}
-              </div>
-              <div className={`text-xs ${current === iso && d ? "text-gray-300" : "text-gray-500"}`}>
-                {iso === event.date ? "Event day" : shabbat ? "Shabbat" : d ? `${d.starts}–${d.ends}` : ""}
-                {d && iso === event.date && ` · ${d.starts}–${d.ends}`}
-                {d && taskCount(iso) > 0 && ` · ${taskCount(iso)}`}
+              <div>{shortDay(iso)}</div>
+              <div className={`text-xs ${current === iso && d ? "text-brand-100" : "text-gray-500"}`}>
+                {iso === event.date ? "Event day" : shabbat ? "Shabbat" : d ? `${d.starts}–${d.ends}` : "Add"}
+                {d && taskCount(iso) > 0 && `, ${taskCount(iso)} ${taskCount(iso) === 1 ? "task" : "tasks"}`}
               </div>
               {otherHere.length > 0 && (
-                <div className={`text-xs ${current === iso && d ? "text-amber-300" : "text-amber-700"}`}>
+                <div className={`text-xs ${current === iso && d ? "text-gold" : "text-amber-700"}`}>
                   also {otherHere.map((o) => o.title).join(", ")}
                 </div>
               )}
@@ -567,32 +566,36 @@ function DayPicker({
       {sel && (
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm">
           <span className="font-medium">{shortDay(sel.day)}</span>
-          <label className="inline-flex items-center gap-1.5">
-            From
-            <select
-              value={sel.starts}
-              disabled={!editable}
-              onChange={(e) => onHours(sel, e.target.value, sel.ends)}
-              className="rounded border border-gray-300 px-1.5 py-1"
-            >
-              {TIMES.map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </label>
-          <label className="inline-flex items-center gap-1.5">
-            to
-            <select
-              value={sel.ends}
-              disabled={!editable}
-              onChange={(e) => onHours(sel, sel.starts, e.target.value)}
-              className="rounded border border-gray-300 px-1.5 py-1"
-            >
-              {[...TIMES, "23:30"].filter((t, i, a) => a.indexOf(t) === i).map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-          </label>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <label className="inline-flex items-center gap-1.5">
+              From
+              <select
+                value={sel.starts}
+                disabled={!editable}
+                onChange={(e) => onHours(sel, e.target.value, sel.ends)}
+                className="field field-sm"
+              >
+                {TIMES.map((t) => (
+                  <option key={t}>{t}</option>
+                ))}
+              </select>
+            </label>
+            <label className="inline-flex items-center gap-1.5">
+              to
+              <select
+                value={sel.ends}
+                disabled={!editable}
+                onChange={(e) => onHours(sel, sel.starts, e.target.value)}
+                className="field field-sm"
+              >
+                {[...TIMES, "23:30"]
+                  .filter((t, i, a) => a.indexOf(t) === i)
+                  .map((t) => (
+                    <option key={t}>{t}</option>
+                  ))}
+              </select>
+            </label>
+          </span>
           {weekday(sel.day) === 5 && (
             <label className="inline-flex items-center gap-1.5">
               Shabbat comes in
@@ -601,7 +604,7 @@ function DayPicker({
                 defaultValue={event.shabbatStarts ?? ""}
                 disabled={!editable}
                 onBlur={(e) => e.target.value !== (event.shabbatStarts ?? "") && onShabbat(e.target.value || null)}
-                className="rounded border border-gray-300 px-1.5 py-0.5"
+                className="field field-sm"
               />
             </label>
           )}
@@ -618,7 +621,7 @@ function DayPicker({
                     setConfirming(null);
                     onRemove(sel);
                   }}
-                  className="rounded bg-red-700 px-2 py-1 text-white"
+                  className="btn btn-danger btn-sm"
                 >
                   Remove
                 </button>
@@ -700,7 +703,7 @@ function PlanView({
     toMin(t.start) === m || (m === firstSlot && toMin(t.start) < firstSlot);
 
   return (
-    <div className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+    <div className="card overflow-hidden">
       {daySlots(day).map((m) => {
         const k = slotKey(day.day, m);
         const l = load.get(k);
@@ -724,11 +727,11 @@ function PlanView({
               onDrop(e, day.day, m);
             }}
             className={`grid grid-cols-[4.5rem_1fr] border-b border-gray-100 last:border-b-0 sm:grid-cols-[5.5rem_1fr_6.5rem] ${
-              over === m ? "bg-blue-50" : late ? "bg-red-50/40" : m % 60 === 0 ? "" : "bg-gray-50/50"
+              over === m ? "bg-brand-50" : late ? "bg-red-50/40" : m % 60 === 0 ? "" : "bg-gray-50/50"
             } ${today === day.day && nowMin === m ? "ring-2 ring-inset ring-green-500" : ""}`}
           >
             <div className="px-3 py-2 text-sm">
-              <div className={`font-mono ${m % 60 === 0 ? "font-semibold" : "text-gray-500"}`}>{fromMin(m)}</div>
+              <div className={`tabular-nums ${m % 60 === 0 ? "font-semibold" : "text-gray-500"}`}>{fromMin(m)}</div>
               {today === day.day && nowMin === m && <div className="text-xs font-medium text-green-700">Now</div>}
               {late && m === cutoff && (
                 <div className="text-xs text-red-700">
@@ -744,9 +747,7 @@ function PlanView({
                   task={t}
                   helpers={helpers}
                   colour={colourFor(t)}
-                  clashFor={(name) =>
-                    taskMinutes(t).some((mm) => isClash(t.day, mm, name))
-                  }
+                  clashFor={(name) => taskMinutes(t).some((mm) => isClash(t.day, mm, name))}
                   late={toMin(t.start) + t.duration > cutoff}
                   editable={editable}
                   dragProps={dragProps({ kind: "task", id: t.id })}
@@ -762,7 +763,7 @@ function PlanView({
                   className={`rounded border-l-4 px-2 py-0.5 text-xs text-gray-600 opacity-70 ${colourFor(t)} ${t.done ? "line-through" : ""}`}
                 >
                   ↳ {t.label}
-                  {t.assignees.length > 0 && ` · ${t.assignees.join(", ")}`}
+                  {t.assignees.length > 0 && `, ${t.assignees.join(", ")}`}
                 </div>
               ))}
               {theirs.map((b, i) => (
@@ -771,14 +772,14 @@ function PlanView({
                   className={`rounded border border-dashed border-gray-300 border-l-4 px-2 py-1 text-xs text-gray-700 ${OTHER_COLOUR}`}
                   title={`From ${b.eventTitle}`}
                 >
-                  <span className="font-medium">{b.eventTitle}:</span> {b.label} · {formatDuration(b.duration)}
-                  {b.assignees.length > 0 && ` · ${b.assignees.join(", ")}`}
+                  <span className="font-medium">{b.eventTitle}:</span> {b.label}, {formatDuration(b.duration)}
+                  {b.assignees.length > 0 && `, ${b.assignees.join(", ")}`}
                 </div>
               ))}
               {editable && carry && (
                 <button
                   onClick={() => place(carry, day.day, m)}
-                  className="w-full rounded border border-dashed border-blue-500 py-1 text-xs font-medium text-blue-700"
+                  className="w-full rounded border border-dashed border-brand-500 py-1 text-xs font-medium text-brand-700"
                 >
                   Place at {fromMin(m)}
                 </button>
@@ -786,10 +787,10 @@ function PlanView({
               {editable && !carry && (
                 <button
                   onClick={() => place({ kind: "blank" }, day.day, m)}
-                  className="text-xs text-gray-400 hover:text-blue-700"
+                  className="py-1 text-xs text-gray-500 hover:text-brand-700"
                   aria-label={`Add a task at ${fromMin(m)}`}
                 >
-                  + task
+                  + Add task
                 </button>
               )}
             </div>
@@ -799,8 +800,8 @@ function PlanView({
             >
               {l && l.needed > 0 && (
                 <>
-                  {l.needed} {l.needed === 1 ? "person" : "people"}
-                  {free != null && <> · {free} free</>}
+                  {l.needed} needed
+                  {free != null && `, ${free} free`}
                 </>
               )}
             </div>
@@ -846,13 +847,16 @@ function TaskCard({
   const short = t.helpersNeeded - t.assignees.length;
 
   return (
-    <div {...dragProps} className={`rounded-md border-l-4 px-2.5 py-1.5 text-sm shadow-sm ${colour} ${t.done ? "opacity-60" : ""}`}>
+    <div
+      {...dragProps}
+      className={`rounded-md border-l-4 px-2.5 py-1.5 text-sm shadow-sm ${colour} ${t.done ? "opacity-60" : ""}`}
+    >
       <div className="flex items-start gap-2">
         <input
           type="checkbox"
           checked={t.done}
           onChange={onTick}
-          className="mt-1 h-4 w-4 shrink-0"
+          className="mt-0.5 h-5 w-5 shrink-0"
           aria-label={`Done: ${t.label}`}
         />
         {editing ? (
@@ -870,7 +874,7 @@ function TaskCard({
               onChange={(e) => setLabel(e.target.value)}
               onBlur={(e) => e.currentTarget.form?.requestSubmit()}
               maxLength={200}
-              className="w-full rounded border border-gray-300 px-1.5 py-0.5"
+              className="field field-sm w-full"
             />
           </form>
         ) : (
@@ -883,12 +887,12 @@ function TaskCard({
           </button>
         )}
         {editable && (
-          <span className="flex shrink-0 gap-2 text-xs text-gray-500">
-            <button onClick={onPickUp} className="hover:text-blue-700" title="Move to another time">
+          <span className="-my-1 flex shrink-0 text-xs text-gray-500">
+            <button onClick={onPickUp} className="px-2 py-1.5 hover:text-brand-700" title="Move to another time">
               Move
             </button>
-            <button onClick={onDelete} className="hover:text-red-700" aria-label={`Remove ${t.label}`}>
-              ✕
+            <button onClick={onDelete} className="px-2 py-1.5 hover:text-red-700" aria-label={`Remove ${t.label}`}>
+              <Icon name="close" className="h-4 w-4" />
             </button>
           </span>
         )}
@@ -901,26 +905,28 @@ function TaskCard({
             <select
               value={t.duration}
               onChange={(e) => onPatch({ duration: Number(e.target.value) })}
-              className="ml-1 rounded border border-gray-300 bg-white px-1 py-0.5"
+              className="field field-sm ml-1"
               aria-label="How long"
             >
-              {[...new Set([...DURATIONS, t.duration])].sort((a, b) => a - b).map((d) => (
-                <option key={d} value={d}>
-                  {formatDuration(d)}
-                </option>
-              ))}
+              {[...new Set([...DURATIONS, t.duration])]
+                .sort((a, b) => a - b)
+                .map((d) => (
+                  <option key={d} value={d}>
+                    {formatDuration(d)}
+                  </option>
+                ))}
             </select>
           ) : (
             ` (${formatDuration(t.duration)})`
           )}
         </span>
         <span className="inline-flex items-center gap-1">
-          👥
+          <Icon name="people" className="h-4 w-4 text-gray-500" />
           {editable ? (
             <>
               <button
                 onClick={() => onPatch({ helpersNeeded: Math.max(0, t.helpersNeeded - 1) })}
-                className="rounded border border-gray-300 bg-white px-1.5"
+                className="field field-sm"
                 aria-label="One fewer person"
               >
                 −
@@ -928,7 +934,7 @@ function TaskCard({
               <span className="w-4 text-center">{t.helpersNeeded}</span>
               <button
                 onClick={() => onPatch({ helpersNeeded: Math.min(50, t.helpersNeeded + 1) })}
-                className="rounded border border-gray-300 bg-white px-1.5"
+                className="field field-sm"
                 aria-label="One more person"
               >
                 +
@@ -969,7 +975,7 @@ function TaskCard({
           <select
             value=""
             onChange={(e) => e.target.value && onPatch({ assignees: [...t.assignees, e.target.value] })}
-            className="rounded border border-gray-300 bg-white px-1 py-0.5"
+            className="field field-sm"
             aria-label="Add a person"
           >
             <option value="">+ person</option>
@@ -1018,11 +1024,11 @@ function RotaView({
   if (!helpers.length)
     return (
       <div className="rounded-lg border border-dashed border-gray-300 bg-white p-8 text-center text-gray-600">
-        Add the people helping (on the left) to see who&apos;s doing what, when.
+        Add the people helping to see who&apos;s doing what, when.
       </div>
     );
   return (
-    <div className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+    <div className="card overflow-x-auto">
       <table className="w-full border-collapse text-xs">
         <thead>
           <tr className="bg-gray-50">
@@ -1030,7 +1036,7 @@ function RotaView({
             {slots.map((m) => (
               <th
                 key={m}
-                className={`min-w-24 border-l border-gray-200 px-2 py-2 text-left font-mono font-medium ${m >= cutoff ? "text-red-700" : ""}`}
+                className={`min-w-24 border-l border-gray-200 px-2 py-2 text-left tabular-nums font-medium ${m >= cutoff ? "text-red-700" : ""}`}
               >
                 {fromMin(m)}
               </th>
@@ -1043,8 +1049,12 @@ function RotaView({
               <th className="sticky left-0 z-10 bg-white px-3 py-2 text-left text-sm font-medium">{h.name}</th>
               {slots.map((m) => {
                 const k = slotKey(day.day, m);
-                const mine = tasks.filter((t) => coversSlot(t, day.day, m) && t.assignees.some((a) => sameName(a, h.name)));
-                const theirs = busy.filter((b) => coversSlot(b, day.day, m) && b.assignees.some((a) => sameName(a, h.name)));
+                const mine = tasks.filter(
+                  (t) => coversSlot(t, day.day, m) && t.assignees.some((a) => sameName(a, h.name)),
+                );
+                const theirs = busy.filter(
+                  (b) => coversSlot(b, day.day, m) && b.assignees.some((a) => sameName(a, h.name)),
+                );
                 const off = h.unavailable.includes(k);
                 const clash = isClash(day.day, m, h.name);
                 return (
@@ -1052,14 +1062,23 @@ function RotaView({
                     key={m}
                     onClick={() => editable && !mine.length && onToggleUnavailable(h, k)}
                     className={`border-l border-gray-100 px-1.5 py-1 align-top ${
-                      off ? "bg-[repeating-linear-gradient(45deg,#f3f4f6,#f3f4f6_4px,#e5e7eb_4px,#e5e7eb_8px)] text-gray-500" : ""
+                      off
+                        ? "bg-[repeating-linear-gradient(45deg,#f3f4f6,#f3f4f6_4px,#e5e7eb_4px,#e5e7eb_8px)] text-gray-500"
+                        : ""
                     } ${clash ? "bg-red-50 ring-1 ring-inset ring-red-400" : ""} ${editable && !mine.length ? "cursor-pointer hover:bg-gray-50" : ""}`}
                     title={
-                      off ? "Not available (click to change)" : !mine.length && editable ? "Click to mark as not available" : ""
+                      off
+                        ? "Not available (click to change)"
+                        : !mine.length && editable
+                          ? "Click to mark as not available"
+                          : ""
                     }
                   >
                     {mine.map((t) => (
-                      <div key={t.id} className={`mb-0.5 truncate rounded border-l-4 px-1 ${colourFor(t)} ${t.done ? "line-through opacity-60" : ""}`}>
+                      <div
+                        key={t.id}
+                        className={`mb-0.5 truncate rounded border-l-4 px-1 ${colourFor(t)} ${t.done ? "line-through opacity-60" : ""}`}
+                      >
                         {t.label}
                       </div>
                     ))}
@@ -1080,7 +1099,10 @@ function RotaView({
               const l = load.get(slotKey(day.day, m));
               const gap = l ? Math.max(0, l.needed - l.names.length) : 0;
               return (
-                <td key={m} className={`border-l border-gray-100 px-2 py-2 ${gap ? "font-semibold text-red-700" : "text-gray-400"}`}>
+                <td
+                  key={m}
+                  className={`border-l border-gray-100 px-2 py-2 ${gap ? "font-semibold text-red-700" : "text-gray-400"}`}
+                >
                   {gap || "–"}
                 </td>
               );
@@ -1113,7 +1135,7 @@ function HelpersPanel({
   const minutes = (name: string) =>
     tasks.filter((t) => t.assignees.some((a) => sameName(a, name))).reduce((s, t) => s + t.duration, 0);
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-4">
+    <section className="card p-4">
       <h2 className="font-semibold">People helping</h2>
       <p className="mt-0.5 text-xs text-gray-500">
         {helpers.length
@@ -1125,15 +1147,17 @@ function HelpersPanel({
           <li key={h.id} className="flex items-center justify-between gap-2">
             <span>
               {h.name}
-              <span className="ml-1.5 text-xs text-gray-500">{formatDuration(minutes(h.name) || 0).replace(/^0 min$/, "free")}</span>
+              <span className="ml-1.5 text-xs text-gray-500">
+                {formatDuration(minutes(h.name) || 0).replace(/^0 min$/, "free")}
+              </span>
             </span>
             {editable && (
               <button
                 onClick={() => save(() => removeHelper(eventId, h.id, h.name), false)}
-                className="text-xs text-gray-400 hover:text-red-700"
+                className="-m-1 rounded-lg p-2 text-gray-400 hover:text-red-700"
                 aria-label={`Remove ${h.name}`}
               >
-                ✕
+                <Icon name="close" className="h-4 w-4" />
               </button>
             )}
           </li>
@@ -1144,7 +1168,10 @@ function HelpersPanel({
           className="mt-3 flex gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            const list = names.split(/[,\n]/).map((n) => n.trim()).filter(Boolean);
+            const list = names
+              .split(/[,\n]/)
+              .map((n) => n.trim())
+              .filter(Boolean);
             if (!list.length) return;
             setNames("");
             save(() => addHelpers(eventId, list), false);
@@ -1154,9 +1181,9 @@ function HelpersPanel({
             value={names}
             onChange={(e) => setNames(e.target.value)}
             placeholder="Names, comma separated"
-            className="min-w-0 flex-1 rounded-md border border-gray-300 px-2 py-1.5 text-sm"
+            className="field field-sm min-w-0 flex-1"
           />
-          <button className="rounded-md bg-gray-900 px-3 py-1.5 text-sm font-medium text-white">Add</button>
+          <button className="btn btn-secondary btn-sm">Add</button>
         </form>
       )}
     </section>
@@ -1209,7 +1236,7 @@ function AutofillPanel({
   const nothing = !result.add.length && !result.remove.length && !result.assign.length;
 
   return (
-    <section className="mt-4 rounded-lg border border-blue-200 bg-blue-50/50 p-4">
+    <section className="mt-4 rounded-lg border border-brand-200 bg-brand-50/50 p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold">Autofill the schedule</h2>
@@ -1247,7 +1274,7 @@ function AutofillPanel({
               max={30}
               value={capacity}
               onChange={(e) => setCapacity(Math.max(1, Math.min(30, Number(e.target.value) || 1)))}
-              className="w-16 rounded border border-gray-300 px-1.5 py-0.5"
+              className="field field-sm w-16"
             />
           </label>
         )}
@@ -1269,11 +1296,11 @@ function AutofillPanel({
             <ul className="mt-2 max-h-60 space-y-0.5 overflow-y-auto text-gray-700">
               {result.add.map((t) => (
                 <li key={t.key}>
-                  <span className="font-mono text-xs text-gray-500">
+                  <span className="tabular-nums text-xs text-gray-500">
                     {shortDay(t.day)} {t.start}–{fromMin(toMin(t.start) + t.duration)}
                   </span>{" "}
-                  {t.label} · {t.helpersNeeded} needed
-                  {t.assignees.length > 0 && ` · ${t.assignees.join(", ")}`}
+                  {t.label}, {t.helpersNeeded} needed
+                  {t.assignees.length > 0 && `, ${t.assignees.join(", ")}`}
                 </li>
               ))}
             </ul>
@@ -1292,14 +1319,10 @@ function AutofillPanel({
       </div>
 
       <div className="mt-3 flex gap-2">
-        <button
-          disabled={nothing}
-          onClick={() => onApply(result)}
-          className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-50"
-        >
+        <button disabled={nothing} onClick={() => onApply(result)} className="btn btn-primary">
           Apply
         </button>
-        <button onClick={onClose} className="rounded-md border border-gray-300 bg-white px-4 py-2 text-sm">
+        <button onClick={onClose} className="field">
           Cancel
         </button>
       </div>
@@ -1325,7 +1348,7 @@ function CopyPanel({
   const [from, setFrom] = useState(past[0]?.id ?? "");
   const [replace, setReplace] = useState(false);
   return (
-    <section className="mt-4 rounded-lg border border-gray-200 bg-white p-4">
+    <section className="card mt-4 p-4">
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold">Copy a schedule from another event</h2>
@@ -1342,7 +1365,7 @@ function CopyPanel({
         <p className="mt-3 text-sm text-gray-600">No other event in your JSoc has a schedule yet.</p>
       ) : (
         <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
-          <select value={from} onChange={(e) => setFrom(e.target.value)} className="rounded-md border border-gray-300 px-2 py-1.5">
+          <select value={from} onChange={(e) => setFrom(e.target.value)} className="field field-sm">
             {past.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.title}, {shortDay(p.date)} {p.date.slice(0, 4)} ({p.taskCount} tasks)
@@ -1361,10 +1384,7 @@ function CopyPanel({
               </label>
             </>
           )}
-          <button
-            onClick={() => onCopy(from, replace)}
-            className="rounded-md bg-gray-900 px-4 py-2 font-medium text-white hover:bg-gray-800"
-          >
+          <button onClick={() => onCopy(from, replace)} className="btn btn-primary">
             Copy
           </button>
         </div>

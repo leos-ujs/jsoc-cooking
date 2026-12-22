@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
+import { Icon } from "@/components/Icons";
 import { AllergenList, DietTags, KashrutTag, SharedTag } from "@/components/Tags";
 import { ALLERGENS, COURSES, formatMinutes, type Course, type Kashrut } from "@/lib/recipes";
 import type { MyJsoc } from "@/lib/data";
@@ -97,9 +98,28 @@ export function RecipeBrowser({ recipes, myJsocs }: { recipes: RecipeCard[]; myJ
   const toggle = <T,>(list: T[], item: T) =>
     list.includes(item) ? list.filter((x) => x !== item) : [...list, item];
 
+  const courseChips = COURSES.map((c) => (
+    <Chip
+      key={c.value}
+      active={filters.course.includes(c.value)}
+      onClick={() => set({ course: toggle(filters.course, c.value) })}
+    >
+      {c.label}
+    </Chip>
+  ));
+  const kashrutChips = (["meat", "milk", "parev"] as Kashrut[]).map((k) => (
+    <Chip
+      key={k}
+      active={filters.kashrut.includes(k)}
+      onClick={() => set({ kashrut: toggle(filters.kashrut, k) })}
+    >
+      {k[0].toUpperCase() + k.slice(1)}
+    </Chip>
+  ));
+
   return (
-    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold">Recipe book</h1>
           <p className="mt-1 text-sm text-gray-600">
@@ -107,11 +127,9 @@ export function RecipeBrowser({ recipes, myJsocs }: { recipes: RecipeCard[]; myJ
           </p>
         </div>
         {canAdd && (
-          <Link
-            href="/recipes/new"
-            className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800"
-          >
-            + New recipe
+          <Link href="/recipes/new" className="btn btn-primary">
+            <Icon name="plus" className="h-4 w-4" />
+            New recipe
           </Link>
         )}
       </div>
@@ -120,32 +138,45 @@ export function RecipeBrowser({ recipes, myJsocs }: { recipes: RecipeCard[]; myJ
         <label htmlFor="recipe-search" className="sr-only">
           Search recipes
         </label>
-        <input
-          id="recipe-search"
-          type="search"
-          value={filters.q}
-          onChange={(e) => set({ q: e.target.value })}
-          placeholder="Search dishes or ingredients, e.g. chicken"
-          className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 shadow-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600"
-        />
+        <div className="relative flex-1">
+          <Icon
+            name="search"
+            className="pointer-events-none absolute left-3 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-400"
+          />
+          <input
+            id="recipe-search"
+            type="search"
+            value={filters.q}
+            onChange={(e) => set({ q: e.target.value })}
+            placeholder="Search dishes or ingredients, e.g. chicken"
+            className="field w-full pl-10"
+          />
+        </div>
         <button
           type="button"
           onClick={() => setShowFilters((s) => !s)}
-          className="shrink-0 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm font-medium hover:bg-gray-50 lg:hidden"
+          className="btn btn-secondary shrink-0 lg:hidden"
           aria-expanded={showFilters}
         >
+          <Icon name="filter" className="h-4 w-4" />
           Filters{activeCount ? ` (${activeCount})` : ""}
         </button>
       </div>
 
-      <div className="mt-5 lg:grid lg:grid-cols-[15rem_1fr] lg:gap-8">
+      {/* The two filters people reach for most, always in view on phones. */}
+      <div className="scroll-row -mx-4 mt-3 flex gap-2 px-4 lg:hidden">
+        {courseChips}
+        {kashrutChips}
+      </div>
+
+      <div className="mt-4 lg:mt-6 lg:grid lg:grid-cols-[15rem_1fr] lg:gap-8">
         {/* Filters: a sidebar on laptops, a fold-out panel on phones. */}
         <aside className={`${showFilters ? "block" : "hidden"} mb-6 space-y-5 lg:mb-0 lg:block`}>
           <FilterGroup title="From">
             <select
               value={filters.source}
               onChange={(e) => set({ source: e.target.value })}
-              className="w-full rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm"
+              className="field field-sm w-full"
             >
               <option value="all">All recipes</option>
               {myJsocs.length > 0 && (
@@ -162,32 +193,12 @@ export function RecipeBrowser({ recipes, myJsocs }: { recipes: RecipeCard[]; myJ
             </select>
           </FilterGroup>
 
-          <FilterGroup title="Course">
-            <div className="flex flex-wrap gap-2">
-              {COURSES.map((c) => (
-                <Chip
-                  key={c.value}
-                  active={filters.course.includes(c.value)}
-                  onClick={() => set({ course: toggle(filters.course, c.value) })}
-                >
-                  {c.label}
-                </Chip>
-              ))}
-            </div>
+          <FilterGroup title="Course" className="hidden lg:block">
+            <div className="flex flex-wrap gap-2">{courseChips}</div>
           </FilterGroup>
 
-          <FilterGroup title="Kashrut">
-            <div className="flex flex-wrap gap-2">
-              {(["meat", "milk", "parev"] as Kashrut[]).map((k) => (
-                <Chip
-                  key={k}
-                  active={filters.kashrut.includes(k)}
-                  onClick={() => set({ kashrut: toggle(filters.kashrut, k) })}
-                >
-                  {k[0].toUpperCase() + k.slice(1)}
-                </Chip>
-              ))}
-            </div>
+          <FilterGroup title="Kashrut" className="hidden lg:block">
+            <div className="flex flex-wrap gap-2">{kashrutChips}</div>
           </FilterGroup>
 
           <FilterGroup title="Diet">
@@ -223,7 +234,7 @@ export function RecipeBrowser({ recipes, myJsocs }: { recipes: RecipeCard[]; myJ
             <button
               type="button"
               onClick={() => setFilters({ ...EMPTY, q: filters.q })}
-              className="text-sm text-blue-700 hover:underline"
+              className="link text-sm"
             >
               Clear filters
             </button>
@@ -244,31 +255,29 @@ export function RecipeBrowser({ recipes, myJsocs }: { recipes: RecipeCard[]; myJ
             <div className="space-y-8">
               {groups.map((g) => (
                 <div key={g.value}>
-                  <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-gray-500">
-                    {g.label} <span className="font-normal">({g.recipes.length})</span>
+                  <h2 className="mb-3 text-lg font-semibold">
+                    {g.label} <span className="font-normal text-gray-500">{g.recipes.length}</span>
                   </h2>
                   <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
                     {g.recipes.map((r) => (
                       <li key={r.id}>
                         <Link
                           href={`/recipes/${r.id}`}
-                          className="flex h-full flex-col rounded-lg border border-gray-200 bg-white p-4 shadow-sm transition hover:border-blue-400 hover:shadow"
+                          className="card flex h-full flex-col p-4 hover:border-gray-400"
                         >
                           <div className="flex items-start justify-between gap-2">
-                            <h3 className="font-medium text-gray-900">{r.title}</h3>
+                            <h3 className="font-semibold">{r.title}</h3>
                             <KashrutTag kashrut={r.kashrut} />
                           </div>
-                          <p className="mt-0.5 text-xs text-gray-500">
+                          <p className="mt-0.5 text-sm text-gray-600">
                             {r.ownerJsocName}
-                            {r.minutes > 0 && ` · ${formatMinutes(r.minutes)}`}
+                            {r.minutes > 0 && `, ${formatMinutes(r.minutes)}`}
                           </p>
-                          <div className="mt-3 flex flex-wrap gap-1.5">
+                          <div className="mt-auto flex flex-wrap items-center gap-1.5 pt-2 text-xs">
                             <DietTags vegetarian={r.isVegetarian} vegan={r.isVegan} />
                             {r.isShared && <SharedTag />}
-                          </div>
-                          <p className="mt-auto pt-3 text-xs">
                             <AllergenList allergens={r.allergens} />
-                          </p>
+                          </div>
                         </Link>
                       </li>
                     ))}
@@ -286,15 +295,17 @@ export function RecipeBrowser({ recipes, myJsocs }: { recipes: RecipeCard[]; myJ
 function FilterGroup({
   title,
   hint,
+  className,
   children,
 }: {
   title: string;
   hint?: string;
+  className?: string;
   children: React.ReactNode;
 }) {
   return (
-    <div>
-      <h3 className="text-xs font-semibold uppercase tracking-wide text-gray-500">{title}</h3>
+    <div className={className}>
+      <h3 className="text-xs font-semibold text-gray-500">{title}</h3>
       {hint && <p className="mb-1 text-xs text-gray-500">{hint}</p>}
       <div className="mt-1.5">{children}</div>
     </div>
@@ -317,11 +328,7 @@ function Chip({
       type="button"
       onClick={onClick}
       aria-pressed={active}
-      className={`rounded-full border ${small ? "px-2 py-0.5 text-xs" : "px-3 py-1 text-sm"} ${
-        active
-          ? "border-blue-700 bg-blue-700 text-white"
-          : "border-gray-300 bg-white text-gray-700 hover:bg-gray-100"
-      }`}
+      className={small ? "chip px-2.5 sm:min-h-7 sm:text-xs" : "chip"}
     >
       {children}
     </button>
