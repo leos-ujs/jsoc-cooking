@@ -101,8 +101,20 @@ src/lib/costing.ts     unit conversion, price lookup and the cost of a recipe or
 src/lib/schedule.ts    slot maths and the autofill that builds and staffs a schedule
 src/lib/events.ts      event labels and the reads the planner and price book share
 src/lib/data.ts        shared database reads (your JSocs and roles, ingredient list)
-src/components/        top bar and the coloured meat/milk/parev and diet tags
+src/lib/eventSummaries.ts  dishes, cost a head and progress for the home page and events list
+src/components/        page frame (top bar, phone tab bar, account menu), icons, event rows and tags
+src/app/globals.css    the look: colours, buttons, cards and form fields, all in one place
 ```
+
+## The look
+
+Colours and the shared building blocks live in `src/app/globals.css`: `btn btn-primary`,
+`btn btn-secondary`, `card`, `field`, `chip` and `link`. Change one there and it changes everywhere.
+Blue means "you can press this". Red, sky blue and green tags are only for meat, milk and parev,
+and gold is only for progress. Phones get a tab bar along the bottom; laptops get links at the top.
+
+The home page (`/dashboard`) opens on your next event with its three jobs: menu, shopping and
+cooking. Those are also the three tabs on every event (`src/app/events/[id]/EventHeader.tsx`).
 
 ## The recipe book
 

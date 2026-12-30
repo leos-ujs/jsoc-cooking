@@ -1,16 +1,17 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Loading } from "@/components/Loading";
 import { createClient } from "@/lib/supabase/server";
 import { canEdit, getUserAndJsocs } from "@/lib/data";
-import { EVENT_COLUMNS, eventTitle, formatEventDate, type EventRow } from "@/lib/events";
+import { EVENT_COLUMNS, eventTitle, type EventRow } from "@/lib/events";
 import { addDays, daysBetween, weekStart, type BusyTask, type CookDay, type Helper, type Task } from "@/lib/schedule";
+import { EventHeader } from "../EventHeader";
 import { ScheduleBoard, type Dish, type OtherEvent, type PastEvent } from "./ScheduleBoard";
 
 // The cooking schedule and staff rota for one event.
 export default function SchedulePage({ params }: PageProps<"/events/[id]/schedule">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-7xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<Loading />}>
       <Schedule params={params} />
     </Suspense>
   );
@@ -97,6 +98,7 @@ async function Schedule({ params }: { params: PageProps<"/events/[id]/schedule">
     event_helper: { id: string; name: string; unavailable: string[]; position: number }[];
   };
 
+  const editable = canEdit(jsocs, e.jsoc_id);
   const dishes: Dish[] = e.menu_item
     .sort((a, b) => a.position - b.position)
     .map((m) => ({
@@ -185,16 +187,13 @@ async function Schedule({ params }: { params: PageProps<"/events/[id]/schedule">
     .sort((a, b) => Number(a.date > e.event_date) - Number(b.date > e.event_date));
 
   return (
-    <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6">
-      <Link href={`/events/${e.id}`} className="text-sm text-blue-700 hover:underline">
-        ← {eventTitle(e)}
-      </Link>
-      <h1 className="mt-3 text-3xl font-semibold">Cooking schedule</h1>
-      <p className="mt-1 text-sm text-gray-600">
-        {eventTitle(e)}, {formatEventDate(e.event_date)}
-        {e.serve_time && `, serving at ${e.serve_time.slice(0, 5)}`} · {e.expected_attendance} people
-      </p>
-
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
+      <EventHeader
+        event={e}
+        current="schedule"
+        editable={editable}
+        jsocName={jsocs.length > 1 ? jsocs.find((j) => j.id === e.jsoc_id)?.name : undefined}
+      />
       <ScheduleBoard
         event={{
           id: e.id,
@@ -209,7 +208,7 @@ async function Schedule({ params }: { params: PageProps<"/events/[id]/schedule">
         helpers={helpers}
         others={others}
         past={past}
-        editable={canEdit(jsocs, e.jsoc_id)}
+        editable={editable}
       />
     </main>
   );

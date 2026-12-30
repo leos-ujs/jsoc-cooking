@@ -55,12 +55,11 @@ export function PriceBook({ rows, jsocs }: { rows: PriceRow[]; jsocs: MyJsoc[] }
   const ownCount = jsocId ? rows.filter((r) => r.own[jsocId]).length : 0;
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6">
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8">
       <h1 className="text-2xl font-semibold">Price book</h1>
       <p className="mt-1 max-w-3xl text-sm text-gray-600">
-        What each ingredient costs, used for every menu&apos;s cost per head. UJS keeps a starting estimate
-        for everything. Set your own price from your receipts and it&apos;s used instead for your JSoc&apos;s
-        events.
+        These set the cost a head on every menu. UJS gives a starting estimate; add your own price from a
+        receipt and your JSoc&apos;s events use that instead.
       </p>
 
       <div className="mt-5 flex flex-wrap items-center gap-3">
@@ -68,7 +67,7 @@ export function PriceBook({ rows, jsocs }: { rows: PriceRow[]; jsocs: MyJsoc[] }
           <select
             value={jsocId}
             onChange={(e) => setJsocId(e.target.value)}
-            className="rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm"
+            className="field"
           >
             {jsocs.map((j) => (
               <option key={j.id} value={j.id}>
@@ -82,7 +81,7 @@ export function PriceBook({ rows, jsocs }: { rows: PriceRow[]; jsocs: MyJsoc[] }
           placeholder="Search ingredients…"
           value={q}
           onChange={(e) => setQ(e.target.value)}
-          className="min-w-0 flex-1 rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600 sm:max-w-xs"
+          className="field w-full min-w-0 sm:w-80"
         />
         {jsoc && (
           <label className="flex items-center gap-1.5 text-sm text-gray-700">
@@ -92,14 +91,14 @@ export function PriceBook({ rows, jsocs }: { rows: PriceRow[]; jsocs: MyJsoc[] }
         )}
       </div>
 
-      <div className="mt-4 overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+      <div className="card mt-4 overflow-hidden">
         <table className="w-full text-sm">
-          <thead className="hidden bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500 sm:table-header-group">
+          <thead className="hidden bg-gray-50 text-left text-sm text-gray-600 sm:table-header-group">
             <tr>
-              <th className="px-4 py-2 font-semibold">Ingredient</th>
-              <th className="px-4 py-2 font-semibold">UJS estimate</th>
-              <th className="px-4 py-2 font-semibold">{jsoc ? `${jsoc.name} price` : "Your price"}</th>
-              <th className="px-4 py-2 font-semibold">Check</th>
+              <th className="px-4 py-2.5 font-medium">Ingredient</th>
+              <th className="px-4 py-2.5 font-medium">UJS estimate</th>
+              <th className="px-4 py-2.5 font-medium">{jsoc ? `${jsoc.name} price` : "Your price"}</th>
+              <th className="px-4 py-2.5 font-medium">Check</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-100">
@@ -157,14 +156,13 @@ function Row({ row, jsocId, editable }: { row: PriceRow; jsocId: string; editabl
     });
 
   const field =
-    "rounded border border-gray-300 px-2 py-1 text-right text-sm focus:border-blue-600 focus:outline-none";
+    "field field-sm text-right";
 
   return (
-    <tr className="flex flex-col gap-1 px-4 py-3 sm:table-row sm:px-0 sm:py-0">
-      <td className="font-medium first-letter:uppercase sm:px-4 sm:py-2.5">{row.name}</td>
+    <tr className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-4 py-3 sm:table-row sm:px-0 sm:py-0">
+      <td className="w-3/5 font-medium sm:w-auto first-letter:uppercase sm:px-4 sm:py-2.5">{row.name}</td>
       <td className="text-gray-700 sm:px-4 sm:py-2.5">
-        <span className="text-xs text-gray-500 sm:hidden">UJS estimate: </span>
-        {row.ujs ? (
+                {row.ujs ? (
           <>
             {formatPack(row.ujs)}
             <span className="ml-2 text-xs text-gray-500">{unitPrice(row.ujs)}</span>
@@ -173,7 +171,7 @@ function Row({ row, jsocId, editable }: { row: PriceRow; jsocId: string; editabl
           <span className="text-gray-400">none</span>
         )}
       </td>
-      <td className="sm:px-4 sm:py-2.5">
+      <td className={`${editing ? "w-full sm:w-auto" : ""} sm:px-4 sm:py-2.5`}>
         {editing ? (
           <div className="flex flex-wrap items-center gap-1.5">
             £
@@ -199,7 +197,7 @@ function Row({ row, jsocId, editable }: { row: PriceRow; jsocId: string; editabl
               aria-label="Pack unit"
               value={unit}
               onChange={(e) => setUnit(e.target.value)}
-              className="rounded border border-gray-300 px-1 py-1 text-sm"
+              className="field field-sm"
             >
               {UNITS.map((u) => (
                 <option key={u} value={u}>
@@ -211,7 +209,7 @@ function Row({ row, jsocId, editable }: { row: PriceRow; jsocId: string; editabl
               type="button"
               disabled={pending}
               onClick={save}
-              className="rounded bg-blue-700 px-2.5 py-1 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+              className="btn btn-primary btn-sm"
             >
               Save
             </button>
@@ -226,10 +224,11 @@ function Row({ row, jsocId, editable }: { row: PriceRow; jsocId: string; editabl
             <span className="ml-2 text-xs text-gray-500">{unitPrice(own)}</span>
             {editable && (
               <span className="ml-2 whitespace-nowrap text-xs">
-                <button type="button" onClick={open} className="text-blue-700 hover:underline">
+                <button type="button" onClick={open} className="link">
                   edit
                 </button>
-                {" · "}
+                {" "}
+                or{" "}
                 <button
                   type="button"
                   disabled={pending}
@@ -243,7 +242,7 @@ function Row({ row, jsocId, editable }: { row: PriceRow; jsocId: string; editabl
             {error && <span className="block text-xs text-red-700">{error}</span>}
           </div>
         ) : editable ? (
-          <button type="button" onClick={open} className="text-sm text-blue-700 hover:underline">
+          <button type="button" onClick={open} className="link text-sm">
             Set our price
           </button>
         ) : (
@@ -252,8 +251,8 @@ function Row({ row, jsocId, editable }: { row: PriceRow; jsocId: string; editabl
       </td>
       <td className="space-x-3 whitespace-nowrap text-xs sm:px-4 sm:py-2.5">
         {shopLinks(row.name).map((l) => (
-          <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="text-blue-700 hover:underline">
-            {l.label} ↗
+          <a key={l.label} href={l.href} target="_blank" rel="noopener noreferrer" className="link">
+            {l.label}
           </a>
         ))}
       </td>

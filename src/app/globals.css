@@ -1,26 +1,208 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* ---------------------------------------------------------------------------
+   The look of UJ-Cook, in one place.
+
+   brand  the blue from the app icon: buttons, links, the current page
+   gold   progress only (a budget being used up, jobs being ticked off)
+   gray   a slightly blue grey, for text, lines and the page background
+
+   Red, sky and green are kept for kashrut (meat, milk, parev) and for
+   warnings, so a colour always means the same thing.
+   --------------------------------------------------------------------------- */
+@theme {
+  --color-brand-50: #eff4ff;
+  --color-brand-100: #dde7fe;
+  --color-brand-200: #bfd1fc;
+  --color-brand-300: #93b0f8;
+  --color-brand-600: #2f62ea;
+  --color-brand-700: #1d4ed8;
+  --color-brand-800: #1a3fae;
+  --color-brand-900: #17307f;
+  --color-brand-950: #101f57;
+
+  --color-gold: #f3b52f;
+
+  --color-gray-50: #f4f6fa;
+  --color-gray-100: #e9edf4;
+  --color-gray-200: #dbe1ec;
+  --color-gray-300: #c2cbdb;
+  --color-gray-400: #8a95aa;
+  --color-gray-500: #5f6b82;
+  --color-gray-600: #4b566c;
+  --color-gray-700: #374157;
+  --color-gray-800: #242d42;
+  --color-gray-900: #161d30;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  /* Rubik was drawn for Hebrew and English together. */
+  --font-sans: var(--font-rubik), system-ui, sans-serif;
 }
 
 /* The app is designed light-only, so it looks the same with the phone in dark mode. */
 :root {
   color-scheme: light;
+  /* Height of the phone tab bar, so nothing hides behind it. */
+  --tab-bar: calc(3.75rem + env(safe-area-inset-bottom));
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@layer base {
+  body {
+    background: var(--color-gray-50);
+    color: var(--color-gray-900);
+    font-family: var(--font-sans);
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: var(--color-brand-700);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+}
+
+/* Shared building blocks. Tailwind classes on the same element still win. */
+@layer components {
+  /* Buttons are 44px tall on phones, the smallest size that's easy to tap. */
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.125rem;
+    border: 1px solid transparent;
+    border-radius: 0.625rem;
+    font-size: 0.9375rem;
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .btn:disabled {
+    opacity: 0.5;
+  }
+  .btn-primary {
+    background: var(--color-brand-700);
+    color: white;
+  }
+  .btn-primary:hover:not(:disabled) {
+    background: var(--color-brand-800);
+  }
+  .btn-secondary {
+    border-color: var(--color-gray-300);
+    background: white;
+    color: var(--color-gray-800);
+  }
+  .btn-secondary:hover:not(:disabled) {
+    border-color: var(--color-gray-400);
+    background: var(--color-gray-50);
+  }
+  .btn-danger {
+    background: var(--color-red-700);
+    color: white;
+  }
+  .btn-danger:hover:not(:disabled) {
+    background: var(--color-red-800);
+  }
+  .btn-sm {
+    min-height: 2.5rem;
+    padding: 0.375rem 0.75rem;
+    font-size: 0.875rem;
+  }
+
+  /* A text-only button or link inside a page. */
+  .link {
+    color: var(--color-brand-700);
+    font-weight: 500;
+  }
+  .link:hover {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .card {
+    border: 1px solid var(--color-gray-200);
+    border-radius: 0.875rem;
+    background: white;
+  }
+
+  .field {
+    min-height: 2.75rem;
+    border: 1px solid var(--color-gray-300);
+    border-radius: 0.625rem;
+    background: white;
+    padding: 0.5rem 0.75rem;
+    font-size: 0.9375rem;
+    font-weight: 400;
+  }
+  .field:focus {
+    border-color: var(--color-brand-600);
+    outline: 2px solid var(--color-brand-200);
+    outline-offset: 0;
+  }
+  .field-sm {
+    min-height: 2.25rem;
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  /* On/off choices: filters, headcounts, who a dish is for. */
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    min-height: 2.25rem;
+    padding: 0.25rem 0.875rem;
+    border: 1px solid var(--color-gray-300);
+    border-radius: 999px;
+    background: white;
+    color: var(--color-gray-700);
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  .chip:hover {
+    border-color: var(--color-gray-400);
+  }
+  .chip[aria-pressed="true"] {
+    border-color: var(--color-brand-700);
+    background: var(--color-brand-700);
+    color: white;
+  }
+
+  @media (min-width: 640px) {
+    .btn {
+      min-height: 2.5rem;
+      font-size: 0.875rem;
+    }
+    .btn-sm {
+      min-height: 2.125rem;
+    }
+    .field {
+      min-height: 2.5rem;
+      font-size: 0.875rem;
+    }
+    .field-sm {
+      min-height: 2rem;
+    }
+    .chip {
+      min-height: 2rem;
+    }
+  }
 }
 
 /* iPhones zoom the page in when you tap a box with text smaller than 16px.
@@ -33,7 +215,17 @@ body {
   }
 }
 
-/* Keep content clear of the iPhone home bar when opened from the home screen. */
-body {
-  padding-bottom: env(safe-area-inset-bottom);
+/* Rows that scroll sideways on phones, without a scroll bar in the way. */
+@utility scroll-row {
+  overflow-x: auto;
+  scrollbar-width: none;
+  &::-webkit-scrollbar {
+    display: none;
+  }
+}
+
+@media print {
+  body {
+    background: white;
+  }
 }

@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { Loading } from "@/components/Loading";
 import { createClient } from "@/lib/supabase/server";
 import { canEdit, getUserAndJsocs } from "@/lib/data";
 import {
@@ -14,13 +14,14 @@ import {
 } from "@/lib/events";
 import { parseDietCounts } from "@/lib/diets";
 import type { SavedItem, Supplier } from "@/lib/shopping";
+import { EventHeader } from "../EventHeader";
 import { ShoppingList } from "./ShoppingList";
 
 // The event's shopping list: every ingredient from the menu and extras, added
 // up, rounded to packs, priced and grouped by shop.
 export default function ShoppingPage({ params }: PageProps<"/events/[id]/shopping">) {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-5xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<Loading />}>
       <Shopping params={params} />
     </Suspense>
   );
@@ -74,17 +75,17 @@ async function Shopping({ params }: { params: PageProps<"/events/[id]/shopping">
     // The JSoc's own shops first, then supermarkets A to Z.
     .sort((a, b) => Number(!a.jsocId) - Number(!b.jsocId) || a.name.localeCompare(b.name));
 
+  const editable = canEdit(jsocs, e.jsoc_id);
   const onMenu = new Set(e.menu_item.map((m) => m.recipe_id));
 
   return (
-    <main className="mx-auto w-full max-w-5xl px-4 py-6 sm:px-6 print:max-w-none print:p-0">
-      <Link href={`/events/${id}`} className="text-sm text-blue-700 hover:underline print:hidden">
-        ← Back to the menu
-      </Link>
-      <h1 className="mt-3 text-2xl font-semibold">Shopping list</h1>
-      <p className="mt-1 text-sm text-gray-600">
-        {eventTitle(e)} · {formatEventDate(e.event_date)} · {e.expected_attendance} people
-      </p>
+    <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 sm:py-8 print:max-w-none print:p-0">
+      <EventHeader
+        event={e}
+        current="shopping"
+        editable={editable}
+        jsocName={jsocs.length > 1 ? jsocs.find((j) => j.id === e.jsoc_id)?.name : undefined}
+      />
       <ShoppingList
         event={{
           id: e.id,
@@ -112,7 +113,7 @@ async function Shopping({ params }: { params: PageProps<"/events/[id]/shopping">
         ingredients={ingredients}
         suppliers={suppliers}
         saved={(savedRes.data ?? []) as SavedItem[]}
-        editable={canEdit(jsocs, e.jsoc_id)}
+        editable={editable}
       />
     </main>
   );

@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { Suspense } from "react";
+import { Loading } from "@/components/Loading";
+import { BackLink } from "@/components/BackLink";
 import { createClient } from "@/lib/supabase/server";
 import { getUserAndJsocs } from "@/lib/data";
 import { DEFAULT_BUDGET_PER_HEAD, todayIso } from "@/lib/events";
@@ -9,7 +10,7 @@ import { EventForm } from "../EventForm";
 // Plan a new FND or Shabbat lunch (cooks and admins only).
 export default function NewEventPage() {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-3xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<Loading />}>
       <NewEvent />
     </Suspense>
   );
@@ -45,11 +46,9 @@ async function NewEvent() {
   const people = first?.typical_attendance ?? DEFAULT_HEADCOUNT;
 
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6">
-      <Link href="/events" className="text-sm text-blue-700 hover:underline">
-        ← All events
-      </Link>
-      <h1 className="mb-6 mt-3 text-2xl font-semibold">New event</h1>
+    <main className="mx-auto w-full max-w-3xl px-4 py-6 sm:px-6 sm:py-8">
+      <BackLink href="/events">All events</BackLink>
+      <h1 className="mb-6 mt-2 text-2xl font-semibold sm:text-3xl">New event</h1>
       {!first ? (
         <p className="text-gray-600">
           Only cooks and admins can plan events. Ask your JSoc admin to make you a cook.

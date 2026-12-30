@@ -4,7 +4,7 @@ import { useActionState } from "react";
 import { copyEventPlan } from "../../actions";
 
 const input =
-  "w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-blue-600 focus:outline-none focus:ring-1 focus:ring-blue-600";
+  "field w-full";
 
 export function CopyPlanForm({
   sourceId,
@@ -23,16 +23,16 @@ export function CopyPlanForm({
   const parts = [
     { value: "menu", label: "Menu", detail: `${counts.menu} dishes` },
     { value: "extras", label: "Drinks, challah and other extras", detail: `${counts.extras} items` },
-    { value: "shopping", label: "Shopping list changes", detail: "shops picked and items added by hand; ticks are cleared" },
+    { value: "shopping", label: "Shopping list changes", detail: "shops picked and items added by hand, ticks are cleared" },
     { value: "todos", label: "To-dos", detail: `${counts.todos} to-dos, moved to the new date` },
     {
       value: "schedule",
       label: "Cooking schedule and helpers",
-      detail: `${counts.days} cooking days, ${counts.schedule} tasks; needs the menu for dish tasks`,
+      detail: `${counts.days} cooking days, ${counts.schedule} tasks, needs the menu for dish tasks`,
     },
   ];
   return (
-    <form action={action} className="space-y-5">
+    <form action={action} className="card space-y-5 p-5">
       <input type="hidden" name="id" value={sourceId} />
       <div className="grid gap-4 sm:grid-cols-3">
         <label className="block text-sm font-medium">
@@ -62,7 +62,7 @@ export function CopyPlanForm({
             <label key={p.value} className="flex items-start gap-2 text-sm">
               <input type="checkbox" name="parts" value={p.value} defaultChecked className="mt-0.5" />
               <span>
-                {p.label} <span className="text-gray-500">· {p.detail}</span>
+                {p.label} <span className="text-gray-500">({p.detail})</span>
               </span>
             </label>
           ))}
@@ -72,13 +72,13 @@ export function CopyPlanForm({
         </p>
       </fieldset>
       {state.error && (
-        <p role="alert" className="rounded-md bg-red-50 px-4 py-3 text-sm text-red-800">
+        <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm text-red-800">
           {state.error}
         </p>
       )}
       <button
         disabled={copying}
-        className="rounded-md bg-blue-700 px-4 py-2 text-sm font-medium text-white hover:bg-blue-800 disabled:opacity-60"
+        className="btn btn-primary"
       >
         {copying ? "Copying…" : "Create the new event"}
       </button>

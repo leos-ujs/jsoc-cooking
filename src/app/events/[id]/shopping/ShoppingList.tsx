@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useOptimistic, useState, useTransition } from "react";
+import { Icon } from "@/components/Icons";
 import { formatGbp, makePriceLookup, type Price } from "@/lib/costing";
 import { dietTracks, servingsFor, type DietCounts } from "@/lib/diets";
 import type { PlannerIngredient, PlannerRecipe } from "@/lib/events";
@@ -92,7 +93,12 @@ export function ShoppingList({
       .map((m) => ({ m, r: recipeById.get(m.recipeId) }))
       .filter((d): d is { m: (typeof menu)[number]; r: PlannerRecipe } => !!d.r);
     const people = servingsFor(
-      planned.map(({ m, r }) => ({ course: m.course ?? r.course, track: m.dietTrack, dish: r, override: m.servingsOverride })),
+      planned.map(({ m, r }) => ({
+        course: m.course ?? r.course,
+        track: m.dietTrack,
+        dish: r,
+        override: m.servingsOverride,
+      })),
       event.attendance,
       tracks,
     );
@@ -108,7 +114,12 @@ export function ShoppingList({
         });
     });
     for (const x of extras)
-      needs.push({ ingredientId: x.ingredientId, quantity: x.perPerson * event.attendance, unit: x.unit, usedIn: "Extras" });
+      needs.push({
+        ingredientId: x.ingredientId,
+        quantity: x.perPerson * event.attendance,
+        unit: x.unit,
+        usedIn: "Extras",
+      });
 
     // 2-4. Merge, round to packs, price, and apply the cook's changes.
     return buildShoppingList({
@@ -176,45 +187,27 @@ export function ShoppingList({
   return (
     <div className="mt-5 space-y-5">
       {/* Totals and tools */}
-      <section className="grid gap-4 rounded-lg border border-gray-200 bg-white p-5 shadow-sm sm:grid-cols-[1fr_auto] print:border-0 print:p-0 print:shadow-none">
-        <div>
-          <div className="text-sm text-gray-600">Estimated spend (whole packs)</div>
-          <div className={`text-3xl font-semibold tabular-nums ${over ? "text-red-700" : ""}`}>{formatGbp(total)}</div>
-          <div className="mt-0.5 text-sm text-gray-600">
-            {formatGbp(total / event.attendance)} a head
-            {event.budget != null &&
-              (over
-                ? ` · ${formatGbp(total - event.budget)} over the ${formatGbp(event.budget, { pence: false })} budget`
-                : ` · ${formatGbp(event.budget - total)} under the ${formatGbp(event.budget, { pence: false })} budget`)}
+      <section className="card p-5 print:border-0 print:p-0">
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div>
+            <div className="text-sm text-gray-600">Estimated spend, in whole packs</div>
+            <div className={`text-3xl font-semibold tabular-nums ${over ? "text-red-700" : ""}`}>
+              {formatGbp(total)}
+            </div>
+            <div className="mt-0.5 text-sm text-gray-600">
+              {formatGbp(total / event.attendance)} a head
+              {event.budget != null &&
+                (over
+                  ? `, ${formatGbp(total - event.budget)} over the ${formatGbp(event.budget, { pence: false })} budget`
+                  : `, ${formatGbp(event.budget - total)} under the ${formatGbp(event.budget, { pence: false })} budget`)}
+            </div>
+            {unpriced > 0 && (
+              <p className="mt-1 text-sm text-amber-800">
+                {unpriced} {unpriced === 1 ? "item has" : "items have"} no price, so the total is a little low.
+              </p>
+            )}
           </div>
-          {unpriced > 0 && (
-            <p className="mt-1 text-xs text-amber-800">
-              {unpriced} {unpriced === 1 ? "item has" : "items have"} no price, so the total is a little low.
-            </p>
-          )}
-          <p className="mt-1 text-xs text-gray-500 print:hidden">
-            {tickedCount} of {items.length} ticked off or already in stock
-          </p>
-        </div>
-        <div className="flex flex-col gap-2 sm:items-end print:hidden">
-          {editable && (
-            <label className="flex items-center gap-2 text-sm">
-              <span className="text-gray-600">Main shop</span>
-              <select
-                value={mainShop}
-                disabled={pending}
-                onChange={(e) => run(() => setDefaultShop(event.id, e.target.value))}
-                className="rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm"
-              >
-                {suppliers.map((s) => (
-                  <option key={s.id} value={s.id}>
-                    {s.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-          )}
-          <div className="flex flex-wrap gap-2">
+          <div className="flex gap-2 print:hidden">
             <button
               type="button"
               onClick={async () => {
@@ -222,31 +215,61 @@ export function ShoppingList({
                 setCopied(true);
                 setTimeout(() => setCopied(false), 2000);
               }}
-              className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-gray-50"
+              className="btn btn-primary"
             >
-              {copied ? "Copied ✓" : "Copy for WhatsApp"}
+              <Icon name={copied ? "check" : "copy"} className="h-4 w-4" />
+              {copied ? "Copied" : "Copy for WhatsApp"}
             </button>
-            <button
-              type="button"
-              onClick={() => window.print()}
-              className="rounded-md border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium hover:bg-gray-50"
-            >
+            <button type="button" onClick={() => window.print()} className="btn btn-secondary">
+              <Icon name="print" className="h-4 w-4" />
               Print
             </button>
           </div>
-          <label className="flex items-center gap-1.5 text-sm text-gray-700">
-            <input type="checkbox" checked={hideTicked} onChange={(e) => setHideTicked(e.target.checked)} />
-            Hide ticked items
-          </label>
+        </div>
+
+        <div className="mt-5 print:hidden">
+          <div className="h-2 overflow-hidden rounded-full bg-gray-100" aria-hidden>
+            <div className="h-full rounded-full bg-gold" style={{ width: `${(tickedCount / items.length) * 100}%` }} />
+          </div>
+          <div className="mt-2 flex flex-wrap items-center justify-between gap-x-6 gap-y-1 text-sm text-gray-600">
+            <span>
+              {tickedCount} of {items.length} in the bag or at home
+            </span>
+            <label className="flex min-h-9 items-center gap-2">
+              <input
+                type="checkbox"
+                className="h-4 w-4"
+                checked={hideTicked}
+                onChange={(e) => setHideTicked(e.target.checked)}
+              />
+              Hide what&apos;s done
+            </label>
+          </div>
         </div>
       </section>
 
-      {error && <p className="rounded-md bg-red-50 p-3 text-sm text-red-800 print:hidden">{error}</p>}
+      {error && <p className="rounded-lg bg-red-50 p-3 text-sm text-red-800 print:hidden">{error}</p>}
       {editable && (
-        <p className="text-xs text-gray-500 print:hidden">
-          Meat goes to your butcher and challah to your bakery once you add them as shops; everything else goes to
-          the main shop. Change any item&apos;s shop from its dropdown.
-        </p>
+        <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-sm print:hidden">
+          <p className="max-w-prose text-gray-600">
+            Meat goes to your butcher and challah to your bakery, once you&apos;ve added them as shops below.
+          </p>
+          <label className="flex items-center gap-2">
+            Everything else from
+            <select
+              value={mainShop}
+              disabled={pending}
+              onChange={(e) => run(() => setDefaultShop(event.id, e.target.value))}
+              className="field field-sm"
+            >
+              {suppliers.map((s) => (
+                <option key={s.id} value={s.id}>
+                  {s.name}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
       )}
 
       {groups.map(([shop, list]) => {
@@ -254,17 +277,13 @@ export function ShoppingList({
         const subtotal = list.reduce((s, i) => s + (i.cost ?? 0), 0);
         const s = suppliers.find((x) => x.id === shop);
         return (
-          <section
-            key={shop}
-            className="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm print:break-inside-avoid print:shadow-none"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 bg-gray-50 px-5 py-3">
+          <section key={shop} className="card overflow-hidden print:break-inside-avoid print:shadow-none">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-gray-100 px-4 py-3 sm:px-5">
               <div>
                 <h2 className="text-lg font-semibold">{shop === NO_SHOP ? "No shop chosen" : supplierName(shop)}</h2>
                 <p className="text-xs text-gray-500">
-                  {s ? SHOP_TYPE_LABEL[s.type] ?? s.type : ""}
-                  {s ? " · " : ""}
-                  {list.length} {list.length === 1 ? "item" : "items"} · {formatGbp(subtotal)}
+                  {s ? `${SHOP_TYPE_LABEL[s.type] ?? s.type}, ` : ""}
+                  {list.length} {list.length === 1 ? "item" : "items"}, {formatGbp(subtotal)}
                 </p>
               </div>
               {editable && (
@@ -281,7 +300,8 @@ export function ShoppingList({
                       ),
                     )
                   }
-                  className="rounded-md border border-gray-300 bg-white px-2 py-1 text-xs text-gray-700 print:hidden"
+                  className="field field-sm text-gray-700 print:hidden"
+                  aria-label="Move everything here to another shop"
                 >
                   <option value="">Move all to…</option>
                   {suppliers
@@ -332,7 +352,12 @@ export function ShoppingList({
 
       {editable && (
         <div className="grid gap-4 sm:grid-cols-2 print:hidden">
-          <AddItem suppliers={suppliers} mainShop={mainShop} pending={pending} onAdd={(x) => run(() => addManualItem(event.id, x))} />
+          <AddItem
+            suppliers={suppliers}
+            mainShop={mainShop}
+            pending={pending}
+            onAdd={(x) => run(() => addManualItem(event.id, x))}
+          />
           <AddShop pending={pending} onAdd={(x) => run(() => addShop(event.jsocId, x))} />
         </div>
       )}
@@ -384,8 +409,14 @@ function Row({
   onPacks: (n: number | null) => void;
   onRemove: () => void;
 }) {
-  const [editingPacks, setEditingPacks] = useState(false);
+  const [open, setOpen] = useState(false);
   const [packsText, setPacksText] = useState(String(item.packs ?? ""));
+  // Follow the list when the number of packs changes elsewhere (a reset, or the menu).
+  const [lastPacks, setLastPacks] = useState(item.packs);
+  if (item.packs !== lastPacks) {
+    setLastPacks(item.packs);
+    setPacksText(String(item.packs ?? ""));
+  }
   const done = item.ticked || item.inStock;
   const need =
     item.quantity != null
@@ -395,123 +426,124 @@ function Row({
         : "";
 
   const savePacks = () => {
-    setEditingPacks(false);
     const n = Number(packsText);
     if (packsText.trim() === "" || !(n >= 0) || n === item.packs) return;
     onPacks(n);
   };
 
   return (
-    <li className={`flex flex-wrap items-start gap-x-4 gap-y-2 px-5 py-3 text-sm ${done ? "bg-gray-50" : ""}`}>
-      <input
-        type="checkbox"
-        checked={item.ticked}
-        onChange={(e) => onTick(e.target.checked)}
-        aria-label={`Got ${item.name}`}
-        className="mt-1 h-5 w-5 shrink-0 accent-green-700"
-      />
-      <div className="min-w-40 flex-1">
-        <div className={`font-medium first-letter:uppercase ${done ? "text-gray-400 line-through" : ""}`}>{item.name}</div>
-        <div className="text-xs text-gray-500">
-          {need && <>Need {need} · </>}
-          {item.usedIn.join(", ")}
-          {item.unconverted.length > 0 && <> · plus {item.unconverted.join(", ")}</>}
-        </div>
-        {item.needsHechsher && (
-          <a
-            href={KOSHER_CHECK_URL}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-xs text-blue-700 hover:underline print:hidden"
-          >
-            Check hechsher ↗
-          </a>
-        )}
-      </div>
-
-      <div className="w-32 text-right">
-        {editingPacks ? (
-          <span className="inline-flex items-center gap-1">
-            <input
-              autoFocus
-              inputMode="decimal"
-              aria-label="Packs to buy"
-              value={packsText}
-              onChange={(e) => setPacksText(e.target.value.replace(/[^\d.]/g, ""))}
-              onBlur={savePacks}
-              onKeyDown={(e) => {
-                if (e.key === "Enter") savePacks();
-                if (e.key === "Escape") setEditingPacks(false);
-              }}
-              className="w-14 rounded border border-gray-300 px-1.5 py-0.5 text-right"
-            />
-            packs
+    <li className={`px-4 text-sm sm:px-5 ${done ? "bg-gray-50" : ""}`}>
+      <div className="flex items-center gap-2">
+        {/* The whole name area ticks the item off, so it's easy to hit in a busy shop. */}
+        <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3 py-3">
+          <input
+            type="checkbox"
+            checked={item.ticked}
+            onChange={(e) => onTick(e.target.checked)}
+            aria-label={`Got ${item.name}`}
+            className="mt-0.5 h-6 w-6 shrink-0"
+          />
+          <span className="min-w-0">
+            <span
+              className={`block text-base font-medium first-letter:uppercase ${done ? "text-gray-500 line-through" : ""}`}
+            >
+              {item.name}
+            </span>
+            <span className="block text-xs text-gray-500">
+              {item.quantity != null ? `Need ${need} for ` : item.toTaste && "To taste in "}
+              {item.usedIn.join(", ")}
+              {item.unconverted.length > 0 && `, plus ${item.unconverted.join(", ")}`}
+            </span>
           </span>
-        ) : (
-          <>
-            <span className="font-semibold tabular-nums">{buyText(item)}</span>
-            {editable && item.price && !item.isManual && (
-              <span className="block text-xs print:hidden">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setPacksText(String(item.packs ?? ""));
-                    setEditingPacks(true);
-                  }}
-                  className="text-blue-700 hover:underline"
-                >
-                  change
-                </button>
-                {item.packsOverridden && (
-                  <button type="button" onClick={() => onPacks(null)} className="ml-1.5 text-blue-700 hover:underline">
-                    reset
-                  </button>
-                )}
-              </span>
+        </label>
+        <div className="shrink-0 text-right">
+          <div className="font-semibold tabular-nums">{item.inStock ? "Have it" : buyText(item)}</div>
+          <div className="text-xs tabular-nums text-gray-600">
+            {item.inStock ? null : item.cost != null ? (
+              formatGbp(item.cost)
+            ) : (
+              <span className="text-amber-700">no price</span>
             )}
-          </>
-        )}
-      </div>
-
-      <div className="w-20 text-right tabular-nums">
-        {item.inStock ? (
-          <span className="text-xs text-gray-500">have it</span>
-        ) : item.cost != null ? (
-          formatGbp(item.cost)
-        ) : (
-          <span className="text-xs text-amber-700">no price</span>
-        )}
-      </div>
-
-      {editable && (
-        <div className="flex w-full items-center gap-3 sm:w-auto print:hidden">
-          <select
-            value={item.supplierId ?? ""}
-            disabled={pending}
-            onChange={(e) => onShop(e.target.value)}
-            aria-label={`Shop for ${item.name}`}
-            className="max-w-40 rounded-md border border-gray-300 bg-white px-2 py-1 text-xs"
+          </div>
+        </div>
+        {(editable || item.needsHechsher) && (
+          <button
+            type="button"
+            onClick={() => setOpen((o) => !o)}
+            aria-expanded={open}
+            aria-label={`Options for ${item.name}`}
+            className="-mr-2 flex h-11 w-9 shrink-0 items-center justify-center text-gray-400 hover:text-gray-900 print:hidden"
           >
-            {!item.supplierId && <option value="">Choose a shop</option>}
-            {suppliers.map((s) => (
-              <option key={s.id} value={s.id}>
-                {s.name}
-              </option>
-            ))}
-          </select>
-          <label className="flex items-center gap-1 whitespace-nowrap text-xs text-gray-600">
-            <input type="checkbox" checked={item.inStock} disabled={pending} onChange={(e) => onStock(e.target.checked)} />
-            Have it
-          </label>
-          {item.isManual && (
+            <Icon name="down" className={`h-5 w-5 transition-transform ${open ? "rotate-180" : ""}`} />
+          </button>
+        )}
+      </div>
+
+      {open && (
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3 pb-4 pl-9 print:hidden">
+          {editable && (
+            <>
+              {item.price && !item.isManual && (
+                <span className="flex items-center gap-2">
+                  <label className="flex items-center gap-2">
+                    Packs
+                    <input
+                      inputMode="decimal"
+                      value={packsText}
+                      onChange={(e) => setPacksText(e.target.value.replace(/[^\d.]/g, ""))}
+                      onBlur={savePacks}
+                      onKeyDown={(e) => e.key === "Enter" && savePacks()}
+                      className="field field-sm w-16 text-right"
+                    />
+                  </label>
+                  {item.packsOverridden && (
+                    <button type="button" onClick={() => onPacks(null)} className="link">
+                      Reset
+                    </button>
+                  )}
+                </span>
+              )}
+              <label className="flex items-center gap-2">
+                From
+                <select
+                  value={item.supplierId ?? ""}
+                  disabled={pending}
+                  onChange={(e) => onShop(e.target.value)}
+                  className="field field-sm max-w-44"
+                >
+                  {!item.supplierId && <option value="">Choose a shop</option>}
+                  {suppliers.map((s) => (
+                    <option key={s.id} value={s.id}>
+                      {s.name}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label className="flex min-h-9 items-center gap-2">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4"
+                  checked={item.inStock}
+                  disabled={pending}
+                  onChange={(e) => onStock(e.target.checked)}
+                />
+                We already have it
+              </label>
+            </>
+          )}
+          {item.needsHechsher && (
+            <a href={KOSHER_CHECK_URL} target="_blank" rel="noopener noreferrer" className="link">
+              Check hechsher
+            </a>
+          )}
+          {editable && item.isManual && (
             <button
               type="button"
               disabled={pending}
               onClick={onRemove}
-              aria-label={`Remove ${item.name}`}
-              className="text-gray-400 hover:text-red-700"
+              className="font-medium text-red-700 hover:underline"
             >
-              ✕
+              Remove
             </button>
           )}
         </div>
@@ -520,8 +552,7 @@ function Row({
   );
 }
 
-const field =
-  "rounded-md border border-gray-300 bg-white px-2 py-1.5 text-sm shadow-sm focus:border-blue-600 focus:outline-none";
+const field = "field field-sm";
 
 function AddItem({
   suppliers,
@@ -532,7 +563,13 @@ function AddItem({
   suppliers: Supplier[];
   mainShop: string;
   pending: boolean;
-  onAdd: (x: { label: string; quantity: number | null; unit: string; priceGbp: number | null; supplierId: string | null }) => void;
+  onAdd: (x: {
+    label: string;
+    quantity: number | null;
+    unit: string;
+    priceGbp: number | null;
+    supplierId: string | null;
+  }) => void;
 }) {
   const [label, setLabel] = useState("");
   const [qty, setQty] = useState("1");
@@ -540,7 +577,7 @@ function AddItem({
   const [price, setPrice] = useState("");
   const [shop, setShop] = useState("");
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+    <section className="card p-5">
       <h3 className="font-semibold">Add an item</h3>
       <p className="text-xs text-gray-500">Anything not on the menu: foil trays, a delivery fee, flowers…</p>
       <form
@@ -559,8 +596,20 @@ function AddItem({
           setPrice("");
         }}
       >
-        <input className={`${field} min-w-0 flex-1`} placeholder="e.g. foil trays" value={label} onChange={(e) => setLabel(e.target.value)} maxLength={80} />
-        <input className={`${field} w-16 text-right`} inputMode="decimal" aria-label="Quantity" value={qty} onChange={(e) => setQty(e.target.value.replace(/[^\d.]/g, ""))} />
+        <input
+          className={`${field} min-w-0 flex-1`}
+          placeholder="e.g. foil trays"
+          value={label}
+          onChange={(e) => setLabel(e.target.value)}
+          maxLength={80}
+        />
+        <input
+          className={`${field} w-16 text-right`}
+          inputMode="decimal"
+          aria-label="Quantity"
+          value={qty}
+          onChange={(e) => setQty(e.target.value.replace(/[^\d.]/g, ""))}
+        />
         <select className={field} value={unit} onChange={(e) => setUnit(e.target.value)} aria-label="Unit">
           {UNITS.map((u) => (
             <option key={u} value={u}>
@@ -569,7 +618,14 @@ function AddItem({
           ))}
         </select>
         <span className="text-sm text-gray-600">£</span>
-        <input className={`${field} w-20 text-right`} inputMode="decimal" placeholder="total" aria-label="Total price" value={price} onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ""))} />
+        <input
+          className={`${field} w-20 text-right`}
+          inputMode="decimal"
+          placeholder="total"
+          aria-label="Total price"
+          value={price}
+          onChange={(e) => setPrice(e.target.value.replace(/[^\d.]/g, ""))}
+        />
         <select className={field} value={shop} onChange={(e) => setShop(e.target.value)} aria-label="Shop">
           <option value="">Main shop</option>
           {suppliers.map((s) => (
@@ -578,7 +634,7 @@ function AddItem({
             </option>
           ))}
         </select>
-        <button disabled={pending || !label.trim()} className="rounded-md bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-gray-300">
+        <button disabled={pending || !label.trim()} className="btn btn-primary btn-sm">
           Add
         </button>
       </form>
@@ -590,9 +646,11 @@ function AddShop({ pending, onAdd }: { pending: boolean; onAdd: (x: { name: stri
   const [name, setName] = useState("");
   const [type, setType] = useState("butcher");
   return (
-    <section className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm">
+    <section className="card p-5">
       <h3 className="font-semibold">Add a local shop</h3>
-      <p className="text-xs text-gray-500">Your butcher, bakery or kosher shop. Saved for all your JSoc&apos;s events.</p>
+      <p className="text-xs text-gray-500">
+        Your butcher, bakery or kosher shop. Saved for all your JSoc&apos;s events.
+      </p>
       <form
         className="mt-3 flex flex-wrap items-center gap-2"
         onSubmit={(e) => {
@@ -602,7 +660,13 @@ function AddShop({ pending, onAdd }: { pending: boolean; onAdd: (x: { name: stri
           setName("");
         }}
       >
-        <input className={`${field} min-w-0 flex-1`} placeholder="e.g. Gourmet" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} />
+        <input
+          className={`${field} min-w-0 flex-1`}
+          placeholder="e.g. Gourmet"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          maxLength={80}
+        />
         <select className={field} value={type} onChange={(e) => setType(e.target.value)} aria-label="Kind of shop">
           {Object.entries(SHOP_TYPE_LABEL).map(([v, l]) => (
             <option key={v} value={v}>
@@ -610,7 +674,7 @@ function AddShop({ pending, onAdd }: { pending: boolean; onAdd: (x: { name: stri
             </option>
           ))}
         </select>
-        <button disabled={pending || !name.trim()} className="rounded-md bg-blue-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-blue-800 disabled:bg-gray-300">
+        <button disabled={pending || !name.trim()} className="btn btn-primary btn-sm">
           Add shop
         </button>
       </form>

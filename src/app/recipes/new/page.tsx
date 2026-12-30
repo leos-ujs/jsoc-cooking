@@ -1,5 +1,6 @@
-import Link from "next/link";
 import { Suspense } from "react";
+import { Loading } from "@/components/Loading";
+import { BackLink } from "@/components/BackLink";
 import { createClient } from "@/lib/supabase/server";
 import { getIngredients, getUserAndJsocs } from "@/lib/data";
 import { RecipeForm } from "../RecipeForm";
@@ -7,7 +8,7 @@ import { RecipeForm } from "../RecipeForm";
 // Add a recipe to one of your JSocs (cooks and admins only).
 export default function NewRecipePage() {
   return (
-    <Suspense fallback={<main className="mx-auto w-full max-w-4xl px-4 py-6 sm:p-6 text-gray-600">Loading…</main>}>
+    <Suspense fallback={<Loading />}>
       <NewRecipe />
     </Suspense>
   );
@@ -22,11 +23,9 @@ async function NewRecipe() {
   const editable = jsocs.filter((j) => j.role !== "viewer");
 
   return (
-    <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6">
-      <Link href="/recipes" className="text-sm text-blue-700 hover:underline">
-        ← All recipes
-      </Link>
-      <h1 className="mb-6 mt-3 text-2xl font-semibold">New recipe</h1>
+    <main className="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 sm:py-8">
+      <BackLink href="/recipes">All recipes</BackLink>
+      <h1 className="mb-6 mt-2 text-2xl font-semibold sm:text-3xl">New recipe</h1>
       {editable.length === 0 ? (
         <p className="text-gray-600">
           Only cooks and admins can add recipes. Ask your JSoc admin to make you a cook.

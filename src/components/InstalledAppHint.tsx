@@ -19,7 +19,7 @@ export function InstalledAppHint() {
   );
   if (!installed) return null;
   return (
-    <p className="rounded-md bg-blue-50 p-3 text-sm text-blue-900">
+    <p className="rounded-md bg-brand-50 p-3 text-sm text-brand-900">
       In the home-screen app, sign in with a password. Email links open in Safari instead of here.
       No password yet? Use &ldquo;Forgot password, or never set one?&rdquo; to make one.
     </p>
